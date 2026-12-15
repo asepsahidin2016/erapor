@@ -1130,12 +1130,28 @@
                 </button>
                 <label class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-royal-950 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
                   <i data-lucide="upload" class="w-4 h-4"></i> Impor Excel Murid
-                  <input type="file" accept=".xlsx,.xls" onchange="importStudentsExcel(event)" class="hidden" />
+                  <input type="file" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" onclick="this.value=''" onchange="importStudentsExcel(event)" class="hidden" />
                 </label>
                 <label class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer" title="Beri nama file foto sesuai NIS/NISN atau Nama Anak">
                   <i data-lucide="images" class="w-4 h-4"></i> Upload Foto Massal
-                  <input type="file" accept="image/*" multiple onchange="handleBulkStudentPhotosUpload(event)" class="hidden" />
+                  <input type="file" accept="image/*" multiple onclick="this.value=''" onchange="handleBulkStudentPhotosUpload(event)" class="hidden" />
                 </label>
+              </div>
+
+              <!-- Baris Seleksi & Hapus Sebagian / Semua Peserta Didik -->
+              <div id="students-bulk-action-bar" class="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
+                <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer select-none">
+                  <input type="checkbox" id="select-all-students-checkbox" onchange="toggleSelectAllStudents(this.checked)" class="w-4 h-4 rounded border-slate-300 text-royal-900 focus:ring-royal-900" />
+                  <span>Pilih Semua (<span id="selected-students-count">0</span> dipilih)</span>
+                </label>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" id="btn-delete-selected-students" onclick="deleteSelectedStudents()" disabled class="px-3.5 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 disabled:opacity-45 disabled:pointer-events-none text-rose-700 text-xs font-bold flex items-center gap-1.5 transition">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus Terpilih
+                  </button>
+                  <button type="button" onclick="deleteAllStudents()" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-1.5 transition">
+                    <i data-lucide="trash" class="w-3.5 h-3.5"></i> Hapus Semua Murid
+                  </button>
+                </div>
               </div>
               <p class="text-[11px] text-slate-400">
                 * Tips Upload Foto Massal: Beri nama file foto sesuai <strong>NIS/NISN</strong> (misal: <code class="font-mono">2025001.jpg</code>) atau <strong>Nama Lengkap / Panggilan Anak</strong> (misal: <code class="font-mono">Aisyah.jpg</code>), lalu pilih semua foto sekaligus.
@@ -1174,7 +1190,7 @@
                 </button>
                 <label class="px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-royal-950 text-xs font-extrabold shadow-xs flex items-center gap-1.5 cursor-pointer">
                   <i data-lucide="upload" class="w-4 h-4"></i> Impor Nilai Excel
-                  <input type="file" accept=".xlsx,.xls" onchange="importAllAssessmentsExcel(event)" class="hidden" />
+                  <input type="file" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" onclick="this.value=''" onchange="importAllAssessmentsExcel(event)" class="hidden" />
                 </label>
                 <button type="button" onclick="saveFullAssessment()" class="px-5 py-2.5 rounded-2xl bg-royal-900 hover:bg-royal-800 text-white text-xs font-bold shadow-md flex items-center gap-1.5">
                   <i data-lucide="save" class="w-4 h-4 text-gold-400"></i> Simpan Penilaian
@@ -1477,6 +1493,7 @@ const firebaseConfig = {
     let activeSchool = null;
     let tempStudentPhotoBase64 = '';
     let selectedAssessmentStudentId = '';
+    let selectedStudentIds = new Set();
 
     // State In-Memory untuk Mode Preview
     let previewSchools = IS_PREVIEW ? [
@@ -2300,8 +2317,93 @@ const firebaseConfig = {
     // =========================================================================
     // MANAJEMEN DATA PESERTA DIDIK (CRUD + EXCEL + BULK FOTO)
     // =========================================================================
+    function updateStudentSelectionUI() {
+      const validIds = new Set(schoolStudentsCache.map((s) => s.id));
+      selectedStudentIds = new Set([...selectedStudentIds].filter((id) => validIds.has(id)));
+
+      const countEl = document.getElementById('selected-students-count');
+      const delSelBtn = document.getElementById('btn-delete-selected-students');
+      const selectAllCb = document.getElementById('select-all-students-checkbox');
+
+      if (countEl) countEl.textContent = selectedStudentIds.size;
+      if (delSelBtn) delSelBtn.disabled = selectedStudentIds.size === 0;
+      if (selectAllCb) {
+        selectAllCb.checked = schoolStudentsCache.length > 0 && selectedStudentIds.size === schoolStudentsCache.length;
+        selectAllCb.indeterminate = selectedStudentIds.size > 0 && selectedStudentIds.size < schoolStudentsCache.length;
+      }
+    }
+
+    window.toggleStudentSelection = function(studentId, checked) {
+      if (checked) selectedStudentIds.add(studentId);
+      else selectedStudentIds.delete(studentId);
+      updateStudentSelectionUI();
+    };
+
+    window.toggleSelectAllStudents = function(checked) {
+      if (checked) {
+        schoolStudentsCache.forEach((s) => selectedStudentIds.add(s.id));
+      } else {
+        selectedStudentIds.clear();
+      }
+      renderStudentsGrid();
+    };
+
+    window.deleteSelectedStudents = async function() {
+      const idsToDelete = [...selectedStudentIds];
+      if (idsToDelete.length === 0) return;
+
+      if (IS_PREVIEW) {
+        previewStudents = previewStudents.filter((s) => !selectedStudentIds.has(s.id));
+        previewAssessments = previewAssessments.filter((a) => !selectedStudentIds.has(a.studentId));
+      } else {
+        try {
+          for (const id of idsToDelete) {
+            await deleteDoc(doc(db, 'students', id));
+            await deleteDoc(doc(db, 'assessments', `${activeSchool.id}_${id}`)).catch(() => {});
+          }
+        } catch (err) {
+          showToast('Gagal menghapus murid terpilih: ' + err.message);
+          return;
+        }
+      }
+
+      selectedStudentIds.clear();
+      await loadSchoolData();
+      showSuccessPopup(`${idsToDelete.length} peserta didik terpilih berhasil dihapus.`);
+    };
+
+    window.deleteAllStudents = async function() {
+      if (schoolStudentsCache.length === 0) {
+        showToast('Tidak ada data peserta didik untuk dihapus.');
+        return;
+      }
+
+      const total = schoolStudentsCache.length;
+      const allIds = schoolStudentsCache.map((s) => s.id);
+
+      if (IS_PREVIEW) {
+        previewStudents = previewStudents.filter((s) => s.schoolId !== activeSchool.id);
+        previewAssessments = previewAssessments.filter((a) => a.schoolId !== activeSchool.id);
+      } else {
+        try {
+          for (const id of allIds) {
+            await deleteDoc(doc(db, 'students', id));
+            await deleteDoc(doc(db, 'assessments', `${activeSchool.id}_${id}`)).catch(() => {});
+          }
+        } catch (err) {
+          showToast('Gagal menghapus semua data murid: ' + err.message);
+          return;
+        }
+      }
+
+      selectedStudentIds.clear();
+      await loadSchoolData();
+      showSuccessPopup(`Semua (${total}) data peserta didik berhasil dihapus.`);
+    };
+
     function renderStudentsGrid() {
       const grid = document.getElementById('students-grid');
+      updateStudentSelectionUI();
       if (schoolStudentsCache.length === 0) {
         grid.innerHTML = `
           <div class="col-span-full bg-white dark:bg-slate-900 p-10 rounded-3xl border border-dashed border-slate-300 dark:border-slate-700 text-center">
@@ -2314,9 +2416,11 @@ const firebaseConfig = {
 
       grid.innerHTML = schoolStudentsCache.map((std) => {
         const hasAssessment = schoolAssessmentsCache.some((a) => a.studentId === std.id);
+        const isChecked = selectedStudentIds.has(std.id);
         return `
-          <div class="bg-white dark:bg-slate-900 p-4 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between gap-3">
-            <div class="flex items-center gap-3.5">
+          <div class="bg-white dark:bg-slate-900 p-4 rounded-3xl border ${isChecked ? 'border-royal-900 ring-2 ring-royal-900/20 dark:border-gold-400' : 'border-slate-200 dark:border-slate-800'} shadow-xs flex flex-col justify-between gap-3 transition">
+            <div class="flex items-start gap-3">
+              <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleStudentSelection('${std.id}', this.checked)" class="mt-1 w-4 h-4 rounded border-slate-300 text-royal-900 focus:ring-royal-900 cursor-pointer shrink-0" title="Pilih murid ini" />
               <div class="w-14 h-16 rounded-2xl bg-royal-900 text-gold-400 flex items-center justify-center font-extrabold text-xs shrink-0 overflow-hidden">
                 ${std.fotoBase64 ? `<img src="${std.fotoBase64}" class="w-full h-full object-cover" />` : escapeHtml((std.panggilan || std.nama || 'ANAK').slice(0, 6))}
               </div>
@@ -2517,58 +2621,93 @@ const firebaseConfig = {
     };
 
     window.importStudentsExcel = async function(e) {
-      const file = e.target.files[0];
+      const fileInput = e.target;
+      const file = fileInput.files && fileInput.files[0];
       if (!file) return;
-      const data = await file.arrayBuffer();
-      const wb = XLSX.read(data);
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      const rows = XLSX.utils.sheet_to_json(ws);
 
-      let importedCount = 0;
-      for (const r of rows) {
-        const nama = String(r.NAMA_LENGKAP || r.Nama || '').trim();
-        if (!nama) continue;
-        const nisn = String(r.NIS_NISN || r.NISN || '').trim();
-
-        const payload = {
-          schoolId: activeSchool.id,
-          nama,
-          panggilan: String(r.PANGGILAN || nama.split(' ')[0]).trim(),
-          nisn,
-          jk: String(r.JENIS_KELAMIN || 'Laki-laki').trim(),
-          tempatLahir: String(r.TEMPAT_LAHIR || '').trim(),
-          tanggalLahir: String(r.TANGGAL_LAHIR || '').trim(),
-          agama: String(r.AGAMA || 'Islam').trim(),
-          anakKe: String(r.ANAK_KE || '1').trim(),
-          namaAyah: String(r.NAMA_AYAH || '').trim(),
-          namaIbu: String(r.NAMA_IBU || '').trim(),
-          pekerjaanAyah: String(r.PEKERJAAN_AYAH || '').trim(),
-          pekerjaanIbu: String(r.PEKERJAAN_IBU || '').trim(),
-          alamat: String(r.ALAMAT || '').trim(),
-          fotoBase64: ''
-        };
-
-        const existing = schoolStudentsCache.find((s) => nisn && s.nisn === nisn);
-        if (IS_PREVIEW) {
-          if (existing) {
-            const idx = previewStudents.findIndex((s) => s.id === existing.id);
-            if (idx > -1) previewStudents[idx] = { ...previewStudents[idx], ...payload };
-          } else {
-            previewStudents.push({ id: 'std_' + Date.now() + '_' + importedCount, ...payload });
-          }
-        } else {
-          if (existing) {
-            await updateDoc(doc(db, 'students', existing.id), payload);
-          } else {
-            await addDoc(collection(db, 'students'), payload);
-          }
-        }
-        importedCount++;
+      if (typeof XLSX === 'undefined') {
+        showToast('Pustaka Excel belum termuat, silakan muat ulang halaman.');
+        return;
       }
 
-      e.target.value = '';
-      await loadSchoolData();
-      showSuccessPopup(`${importedCount} data murid berhasil diimpor dari Excel.`);
+      try {
+        showToast('Membaca file Excel murid...');
+        const data = await file.arrayBuffer();
+        const wb = XLSX.read(new Uint8Array(data), { type: 'array' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+
+        if (!rows || rows.length === 0) {
+          showToast('File Excel kosong atau tidak memiliki baris data.');
+          fileInput.value = '';
+          return;
+        }
+
+        const pickCol = (rowObj, candidates) => {
+          const keys = Object.keys(rowObj);
+          for (const cand of candidates) {
+            const normCand = cand.toLowerCase().replace(/[^a-z0-9]/g, '');
+            const foundKey = keys.find((k) => k.toLowerCase().replace(/[^a-z0-9]/g, '') === normCand);
+            if (foundKey !== undefined && String(rowObj[foundKey]).trim() !== '') {
+              return String(rowObj[foundKey]).trim();
+            }
+          }
+          return '';
+        };
+
+        let importedCount = 0;
+        for (const r of rows) {
+          const nama = pickCol(r, ['NAMA_LENGKAP', 'NAMA LENGKAP', 'NAMA', 'NAMA ANAK', 'NAMA_MURID']);
+          if (!nama) continue;
+          const nisn = pickCol(r, ['NIS_NISN', 'NIS / NISN', 'NISN', 'NIS']);
+
+          const payload = {
+            schoolId: activeSchool.id,
+            nama,
+            panggilan: pickCol(r, ['PANGGILAN', 'NAMA_PANGGILAN', 'NAMA PANGGILAN']) || nama.split(' ')[0],
+            nisn,
+            jk: pickCol(r, ['JENIS_KELAMIN', 'JENIS KELAMIN', 'JK', 'KELAMIN']) || 'Laki-laki',
+            tempatLahir: pickCol(r, ['TEMPAT_LAHIR', 'TEMPAT LAHIR']),
+            tanggalLahir: pickCol(r, ['TANGGAL_LAHIR', 'TANGGAL LAHIR', 'TTL']),
+            agama: pickCol(r, ['AGAMA']) || 'Islam',
+            anakKe: pickCol(r, ['ANAK_KE', 'ANAK KE']) || '1',
+            namaAyah: pickCol(r, ['NAMA_AYAH', 'NAMA AYAH', 'AYAH']),
+            namaIbu: pickCol(r, ['NAMA_IBU', 'NAMA IBU', 'IBU']),
+            pekerjaanAyah: pickCol(r, ['PEKERJAAN_AYAH', 'PEKERJAAN AYAH']),
+            pekerjaanIbu: pickCol(r, ['PEKERJAAN_IBU', 'PEKERJAAN IBU']),
+            alamat: pickCol(r, ['ALAMAT', 'ALAMAT_RUMAH']),
+            fotoBase64: ''
+          };
+
+          const existing = schoolStudentsCache.find((s) => nisn && String(s.nisn).trim() === nisn);
+          if (IS_PREVIEW) {
+            if (existing) {
+              const idx = previewStudents.findIndex((s) => s.id === existing.id);
+              if (idx > -1) previewStudents[idx] = { ...previewStudents[idx], ...payload };
+            } else {
+              previewStudents.push({ id: 'std_' + Date.now() + '_' + importedCount, ...payload });
+            }
+          } else {
+            if (existing) {
+              await updateDoc(doc(db, 'students', existing.id), payload);
+            } else {
+              await addDoc(collection(db, 'students'), payload);
+            }
+          }
+          importedCount++;
+        }
+
+        fileInput.value = '';
+        if (importedCount === 0) {
+          showToast('Tidak ditemukan kolom NAMA_LENGKAP / Nama pada file Excel tersebut.');
+          return;
+        }
+        await loadSchoolData();
+        showSuccessPopup(`${importedCount} data murid berhasil diimpor dari Excel.`);
+      } catch (err) {
+        fileInput.value = '';
+        showToast('Gagal mengimpor file Excel: ' + err.message);
+      }
     };
 
     // Upload Foto Murid Secara Bersamaan (Bulk Photo Upload)
@@ -3002,56 +3141,107 @@ const firebaseConfig = {
     };
 
     window.importAllAssessmentsExcel = async function(e) {
-      const file = e.target.files[0];
+      const fileInput = e.target;
+      const file = fileInput.files && fileInput.files[0];
       if (!file) return;
-      const data = await file.arrayBuffer();
-      const wb = XLSX.read(data);
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      const rows = XLSX.utils.sheet_to_json(ws);
 
-      let updatedCount = 0;
-      for (const r of rows) {
-        const nisn = String(r.NIS_NISN || '').trim();
-        const nama = String(r.NAMA_MURID || '').trim().toLowerCase();
-        const std = schoolStudentsCache.find((s) => (nisn && s.nisn === nisn) || (nama && s.nama.toLowerCase() === nama));
-        if (!std) continue;
-
-        const base = getOrCreateAssessmentRecord(std.id);
-        const updated = {
-          ...base,
-          schoolId: activeSchool.id,
-          studentId: std.id,
-          agama_status: r.agama_status || base.agama_status,
-          agama_narasi: r.agama_narasi !== undefined ? String(r.agama_narasi) : base.agama_narasi,
-          jatidiri_status: r.jatidiri_status || base.jatidiri_status,
-          jatidiri_narasi: r.jatidiri_narasi !== undefined ? String(r.jatidiri_narasi) : base.jatidiri_narasi,
-          literasi_status: r.literasi_status || base.literasi_status,
-          literasi_narasi: r.literasi_narasi !== undefined ? String(r.literasi_narasi) : base.literasi_narasi,
-          p5_status: r.p5_status || base.p5_status,
-          p5_narasi: r.p5_narasi !== undefined ? String(r.p5_narasi) : base.p5_narasi,
-          tinggi: r.tinggi_cm !== undefined ? String(r.tinggi_cm) : base.tinggi,
-          berat: r.berat_kg !== undefined ? String(r.berat_kg) : base.berat,
-          lingkarKepala: r.lingkar_kepala !== undefined ? String(r.lingkar_kepala) : base.lingkarKepala,
-          sakit: r.sakit !== undefined ? String(r.sakit) : base.sakit,
-          izin: r.izin !== undefined ? String(r.izin) : base.izin,
-          alpha: r.alpha !== undefined ? String(r.alpha) : base.alpha,
-          catatanGuru: r.catatan_guru !== undefined ? String(r.catatan_guru) : base.catatanGuru
-        };
-
-        if (IS_PREVIEW) {
-          const idx = previewAssessments.findIndex((a) => a.studentId === std.id && a.schoolId === activeSchool.id);
-          if (idx > -1) previewAssessments[idx] = updated;
-          else previewAssessments.push({ ...updated, id: 'ass_' + Date.now() + '_' + updatedCount });
-        } else {
-          await setDoc(doc(db, 'assessments', `${activeSchool.id}_${std.id}`), updated, { merge: true });
-        }
-        updatedCount++;
+      if (typeof XLSX === 'undefined') {
+        showToast('Pustaka Excel belum termuat, silakan muat ulang halaman.');
+        return;
       }
 
-      e.target.value = '';
-      await loadSchoolData();
-      renderAssessmentWorkspace();
-      showSuccessPopup(`${updatedCount} penilaian murid berhasil diimpor dari Excel.`);
+      try {
+        showToast('Membaca file Excel penilaian...');
+        const data = await file.arrayBuffer();
+        const wb = XLSX.read(new Uint8Array(data), { type: 'array' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+
+        if (!rows || rows.length === 0) {
+          showToast('File Excel penilaian kosong.');
+          fileInput.value = '';
+          return;
+        }
+
+        const pickVal = (rowObj, candidates) => {
+          const keys = Object.keys(rowObj);
+          for (const cand of candidates) {
+            const normCand = cand.toLowerCase().replace(/[^a-z0-9]/g, '');
+            const foundKey = keys.find((k) => k.toLowerCase().replace(/[^a-z0-9]/g, '') === normCand);
+            if (foundKey !== undefined) {
+              return rowObj[foundKey];
+            }
+          }
+          return undefined;
+        };
+
+        let updatedCount = 0;
+        for (const r of rows) {
+          const nisn = String(pickVal(r, ['NIS_NISN', 'NISN', 'NIS']) || '').trim();
+          const nama = String(pickVal(r, ['NAMA_MURID', 'NAMA_LENGKAP', 'NAMA']) || '').trim().toLowerCase();
+          const std = schoolStudentsCache.find((s) => (nisn && String(s.nisn).trim() === nisn) || (nama && s.nama.trim().toLowerCase() === nama));
+          if (!std) continue;
+
+          const base = getOrCreateAssessmentRecord(std.id);
+          const vAgamaSt = pickVal(r, ['agama_status']);
+          const vAgamaNar = pickVal(r, ['agama_narasi']);
+          const vJatiSt = pickVal(r, ['jatidiri_status']);
+          const vJatiNar = pickVal(r, ['jatidiri_narasi']);
+          const vLitSt = pickVal(r, ['literasi_status']);
+          const vLitNar = pickVal(r, ['literasi_narasi']);
+          const vP5St = pickVal(r, ['p5_status']);
+          const vP5Nar = pickVal(r, ['p5_narasi']);
+          const vTinggi = pickVal(r, ['tinggi_cm', 'tinggi']);
+          const vBerat = pickVal(r, ['berat_kg', 'berat']);
+          const vLk = pickVal(r, ['lingkar_kepala', 'lingkarkepala']);
+          const vSakit = pickVal(r, ['sakit']);
+          const vIzin = pickVal(r, ['izin']);
+          const vAlpha = pickVal(r, ['alpha']);
+          const vCatatan = pickVal(r, ['catatan_guru', 'catatanguru']);
+
+          const updated = {
+            ...base,
+            schoolId: activeSchool.id,
+            studentId: std.id,
+            agama_status: vAgamaSt ? String(vAgamaSt).trim() : base.agama_status,
+            agama_narasi: vAgamaNar !== undefined && String(vAgamaNar).trim() !== '' ? String(vAgamaNar) : base.agama_narasi,
+            jatidiri_status: vJatiSt ? String(vJatiSt).trim() : base.jatidiri_status,
+            jatidiri_narasi: vJatiNar !== undefined && String(vJatiNar).trim() !== '' ? String(vJatiNar) : base.jatidiri_narasi,
+            literasi_status: vLitSt ? String(vLitSt).trim() : base.literasi_status,
+            literasi_narasi: vLitNar !== undefined && String(vLitNar).trim() !== '' ? String(vLitNar) : base.literasi_narasi,
+            p5_status: vP5St ? String(vP5St).trim() : base.p5_status,
+            p5_narasi: vP5Nar !== undefined && String(vP5Nar).trim() !== '' ? String(vP5Nar) : base.p5_narasi,
+            tinggi: vTinggi !== undefined && String(vTinggi).trim() !== '' ? String(vTinggi) : base.tinggi,
+            berat: vBerat !== undefined && String(vBerat).trim() !== '' ? String(vBerat) : base.berat,
+            lingkarKepala: vLk !== undefined && String(vLk).trim() !== '' ? String(vLk) : base.lingkarKepala,
+            sakit: vSakit !== undefined && String(vSakit).trim() !== '' ? String(vSakit) : base.sakit,
+            izin: vIzin !== undefined && String(vIzin).trim() !== '' ? String(vIzin) : base.izin,
+            alpha: vAlpha !== undefined && String(vAlpha).trim() !== '' ? String(vAlpha) : base.alpha,
+            catatanGuru: vCatatan !== undefined && String(vCatatan).trim() !== '' ? String(vCatatan) : base.catatanGuru
+          };
+
+          if (IS_PREVIEW) {
+            const idx = previewAssessments.findIndex((a) => a.studentId === std.id && a.schoolId === activeSchool.id);
+            if (idx > -1) previewAssessments[idx] = updated;
+            else previewAssessments.push({ ...updated, id: 'ass_' + Date.now() + '_' + updatedCount });
+          } else {
+            await setDoc(doc(db, 'assessments', `${activeSchool.id}_${std.id}`), updated, { merge: true });
+          }
+          updatedCount++;
+        }
+
+        fileInput.value = '';
+        if (updatedCount === 0) {
+          showToast('Tidak ada data murid yang cocok dengan NIS/NISN atau Nama di Excel.');
+          return;
+        }
+        await loadSchoolData();
+        renderAssessmentWorkspace();
+        showSuccessPopup(`${updatedCount} penilaian murid berhasil diimpor dari Excel.`);
+      } catch (err) {
+        fileInput.value = '';
+        showToast('Gagal mengimpor file Excel penilaian: ' + err.message);
+      }
     };
 
     // =========================================================================
@@ -3349,26 +3539,30 @@ const firebaseConfig = {
                 <div class="border-b border-dotted border-slate-400 h-5"></div>
               </div>
 
-              <!-- Blok 3 Tanda Tangan (Orang Tua, Guru Kelas, Kepala Sekolah) -->
-              <div class="grid grid-cols-3 gap-4 pt-4 text-center text-xs items-end">
-                <div>
-                  <div>Mengetahui,</div>
-                  <div class="font-bold">Orang Tua / Wali</div>
-                  <div class="h-16"></div>
-                  <div class="font-bold underline">( .................................... )</div>
-                  <div class="text-[10px] text-transparent">.</div>
+              <!-- Blok Tanda Tangan: Orang Tua & Guru Kelas di Atas, Kepala Sekolah di Tengah Bawah -->
+              <div class="pt-4 space-y-5 text-center text-xs">
+                <div class="grid grid-cols-2 gap-8 items-end">
+                  <div>
+                    <div>Mengetahui,</div>
+                    <div class="font-bold">Orang Tua / Wali</div>
+                    <div class="h-16"></div>
+                    <div class="font-bold underline">( .................................... )</div>
+                    <div class="text-[10px] text-transparent">.</div>
+                  </div>
+
+                  <div>
+                    <div>${escapeHtml(activeSchool.tanggalRapor || '')}</div>
+                    <div class="font-bold">Guru Kelas</div>
+                    ${renderSignatureBlockHtml('guru', qrIdSignGuru)}
+                  </div>
                 </div>
 
-                <div>
-                  <div class="text-transparent">.</div>
-                  <div class="font-bold">Guru Kelas</div>
-                  ${renderSignatureBlockHtml('guru', qrIdSignGuru)}
-                </div>
-
-                <div>
-                  <div>${escapeHtml(activeSchool.tanggalRapor || '')}</div>
-                  <div class="font-bold">Kepala Sekolah</div>
-                  ${renderSignatureBlockHtml('ks', qrIdSignKs)}
+                <div class="flex justify-center pt-1">
+                  <div class="w-64">
+                    <div>Mengetahui,</div>
+                    <div class="font-bold">Kepala Sekolah</div>
+                    ${renderSignatureBlockHtml('ks', qrIdSignKs)}
+                  </div>
                 </div>
               </div>
             </div>
