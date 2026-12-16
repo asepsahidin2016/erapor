@@ -11,7 +11,7 @@
   <!-- Google Fonts: Plus Jakarta Sans & Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Fredoka:wght@500;600;700&family=Great+Vibes&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -195,6 +195,13 @@
       margin: 0 auto;
       display: block;
     }
+
+    /* Tipografi Khusus Sertifikat Perkembangan Semester */
+    .cert-font-cinzel { font-family: 'Cinzel', 'Playfair Display', Georgia, serif; }
+    .cert-font-playfair { font-family: 'Playfair Display', Georgia, serif; }
+    .cert-font-fredoka { font-family: 'Fredoka', 'Plus Jakarta Sans', sans-serif; }
+    .cert-font-script { font-family: 'Great Vibes', cursive; }
+    .cert-font-modern { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; }
 
     /* Pengaturan Khusus Saat Dicetak (Print / PDF) Agar 100% Sesuai Pratinjau & Ukuran Kertas */
     @media print {
@@ -1019,7 +1026,7 @@ const firebaseConfig = {
             </button>
             <button onclick="switchSchoolTab('assessment')" id="nav-school-assessment" class="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-xs font-bold text-slate-300 hover:bg-white/10 transition">
               <i data-lucide="clipboard-check" class="w-4 h-4 text-gold-400"></i>
-              Penilaian CP & P5
+              Penilaian CP & Kokurikuler
             </button>
             <button onclick="switchSchoolTab('print')" id="nav-school-print" class="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-xs font-bold text-slate-300 hover:bg-white/10 transition">
               <i data-lucide="printer" class="w-4 h-4 text-gold-400"></i>
@@ -1203,7 +1210,7 @@ const firebaseConfig = {
 
                 <!-- Guru Kelas -->
                 <div class="p-4 rounded-2xl bg-amber-50/60 dark:bg-slate-800/60 border border-amber-100 dark:border-slate-700 space-y-3">
-                  <div class="font-extrabold text-xs uppercase tracking-wider text-amber-900 dark:text-gold-400">Pengaturan Guru Kelas / Wali Kelas</div>
+                  <div class="font-extrabold text-xs uppercase tracking-wider text-amber-900 dark:text-gold-400">Pengaturan Guru Kelas Utama</div>
                   <div>
                     <label class="block text-xs font-bold mb-1">Nama Guru Kelas</label>
                     <input type="text" id="prof-guru-nama" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm outline-none" />
@@ -1225,6 +1232,22 @@ const firebaseConfig = {
                     <div id="guru-ttd-preview" class="mt-2 text-[11px] text-emerald-600 font-bold"></div>
                   </div>
                 </div>
+              </div>
+
+              <!-- Daftar Guru Kelas / Wali Kelas Tambahan (Multi-Guru) -->
+              <div class="p-4 sm:p-5 rounded-2xl bg-indigo-50/60 dark:bg-slate-800/60 border border-indigo-200 dark:border-slate-700 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <div class="font-extrabold text-xs uppercase tracking-wider text-royal-900 dark:text-gold-400 flex items-center gap-1.5">
+                      <i data-lucide="users-round" class="w-4 h-4"></i> Daftar Guru Kelas / Wali Kelas (Multi-Guru)
+                    </div>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Tambahkan lebih dari satu guru agar peserta didik dapat dikelompokkan ke masing-masing guru kelas.</p>
+                  </div>
+                  <button type="button" onclick="openTeacherModal()" class="px-3.5 py-2 rounded-xl bg-royal-900 hover:bg-royal-800 text-white text-xs font-bold flex items-center gap-1.5 self-start">
+                    <i data-lucide="user-plus" class="w-3.5 h-3.5 text-gold-400"></i> Tambah Guru Kelas
+                  </button>
+                </div>
+                <div id="school-teachers-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
               </div>
             </form>
           </section>
@@ -1266,12 +1289,27 @@ const firebaseConfig = {
 
               <!-- Bilah Pilihan & Hapus Sebagian / Semua Peserta Didik -->
               <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-                <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer select-none">
-                  <input type="checkbox" id="select-all-students-checkbox" onchange="toggleSelectAllStudents(this.checked)" class="w-4 h-4 rounded border-slate-300 text-royal-900 focus:ring-royal-900 cursor-pointer" />
-                  <span>Pilih Semua (<span id="selected-students-count">0</span> terpilih)</span>
-                </label>
+                <div class="flex flex-wrap items-center gap-3">
+                  <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer select-none">
+                    <input type="checkbox" id="select-all-students-checkbox" onchange="toggleSelectAllStudents(this.checked)" class="w-4 h-4 rounded border-slate-300 text-royal-900 focus:ring-royal-900 cursor-pointer" />
+                    <span>Pilih Semua (<span id="selected-students-count">0</span> terpilih)</span>
+                  </label>
+
+                  <!-- Filter & Kelompokkan Murid per Guru -->
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[11px] font-bold text-slate-500">Filter Guru:</span>
+                    <select id="students-teacher-filter" onchange="renderStudentsGrid()" class="px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-bold">
+                      <option value="all">Semua Guru</option>
+                    </select>
+                  </div>
+                </div>
 
                 <div class="flex flex-wrap items-center gap-2">
+                  <div id="bulk-assign-teacher-wrap" class="flex items-center gap-1.5 bg-indigo-50 dark:bg-indigo-950/50 px-2.5 py-1.5 rounded-xl border border-indigo-200 dark:border-indigo-800">
+                    <span class="text-[11px] font-bold text-slate-600 dark:text-slate-300 hidden sm:inline">Kelompokkan ke:</span>
+                    <select id="bulk-assign-teacher-select" class="bg-transparent text-xs font-bold text-royal-900 dark:text-gold-400 outline-none"></select>
+                    <button type="button" id="btn-bulk-assign-teacher" onclick="assignSelectedStudentsToTeacher()" disabled class="px-2.5 py-1 rounded-lg bg-royal-900 disabled:opacity-40 text-white text-[11px] font-bold transition">Terapkan</button>
+                  </div>
                   <button type="button" id="btn-delete-selected-students" onclick="deleteSelectedStudents()" disabled class="px-3.5 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 disabled:opacity-40 disabled:pointer-events-none text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 text-xs font-bold flex items-center gap-1.5 transition">
                     <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus Terpilih
                   </button>
@@ -1286,7 +1324,7 @@ const firebaseConfig = {
           </section>
 
           <!-- ===============================================================
-               TAB SEKOLAH 3: PENILAIAN CAPAIAN PEMBELAJARAN (CP) & P5
+               TAB SEKOLAH 3: PENILAIAN CAPAIAN PEMBELAJARAN (CP) & KOKURIKULER
           ================================================================ -->
           <section id="school-tab-assessment" class="hidden space-y-6">
             <!-- Header Penilaian (2 Baris Terpisah Agar Tidak Pernah Menumpuk) -->
@@ -1295,6 +1333,14 @@ const firebaseConfig = {
               <div class="flex flex-col sm:flex-row sm:items-center gap-3.5">
                 <div id="assess-student-avatar" class="w-12 h-12 rounded-2xl bg-amber-900 text-gold-400 flex items-center justify-center font-extrabold text-xs shrink-0 overflow-hidden">
                   ANAK
+                </div>
+                <div class="w-full sm:w-56">
+                  <label for="assessment-teacher-filter" class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+                    Kelompok Guru Kelas
+                  </label>
+                  <select id="assessment-teacher-filter" onchange="onChangeAssessmentTeacherFilter(this.value)" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-bold outline-none">
+                    <option value="all">Semua Guru</option>
+                  </select>
                 </div>
                 <div class="flex-1 min-w-0">
                   <label for="assessment-student-select" class="block text-[11px] font-extrabold uppercase tracking-wider text-royal-900 dark:text-gold-400 mb-1">
@@ -1371,11 +1417,11 @@ const firebaseConfig = {
                   <div>
                     <label class="block text-[11px] font-bold mb-1">1. Pilih Aspek Penilaian</label>
                     <select id="batch-status-aspect" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-bold">
-                      <option value="all">Semua Aspek (Agama, Jati Diri, Literasi & P5)</option>
+                      <option value="all">Semua Aspek (Agama, Jati Diri, Literasi & Kokurikuler)</option>
                       <option value="agama">CP 1: Nilai Agama dan Budi Pekerti</option>
                       <option value="jatidiri">CP 2: Jati Diri</option>
                       <option value="literasi">CP 3: Dasar-dasar Literasi & STEAM</option>
-                      <option value="p5">P5: Projek Profil Pelajar Pancasila</option>
+                      <option value="p5">Kokurikuler: Kegiatan Kokurikuler</option>
                     </select>
                   </div>
                   <div>
@@ -1430,12 +1476,18 @@ const firebaseConfig = {
               </div>
 
               <!-- Pengaturan Mode Cetak & Ukuran Kertas -->
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3 border-t border-slate-100 dark:border-slate-800">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-3 border-t border-slate-100 dark:border-slate-800">
+                <div>
+                  <label class="block text-xs font-bold mb-1">Kelompok Guru Kelas</label>
+                  <select id="print-teacher-filter" onchange="onChangePrintTeacherFilter()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-bold">
+                    <option value="all">Semua Guru</option>
+                  </select>
+                </div>
                 <div>
                   <label class="block text-xs font-bold mb-1">Mode Cetak Rapor</label>
                   <select id="print-mode-select" onchange="refreshPrintPreview()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-bold">
                     <option value="single">Individu (1 Peserta Didik)</option>
-                    <option value="all">Keseluruhan (Semua Peserta Didik)</option>
+                    <option value="all">Keseluruhan (Semua di Kelompok)</option>
                   </select>
                 </div>
                 <div id="print-single-student-wrap">
@@ -1505,17 +1557,27 @@ const firebaseConfig = {
               <!-- Editor Sertifikat Perkembangan Semester -->
               <div class="p-4 rounded-2xl bg-amber-50/70 dark:bg-slate-800/70 border border-amber-200 dark:border-slate-700 space-y-3">
                 <div class="font-extrabold text-xs uppercase tracking-wider text-amber-900 dark:text-gold-400 flex items-center gap-1.5">
-                  <i data-lucide="award" class="w-4 h-4"></i> Desain & Teks Sertifikat Perkembangan Semester (Bisa Diedit Langsung)
+                  <i data-lucide="award" class="w-4 h-4"></i> Desain, Jenis Huruf & Teks Sertifikat Perkembangan Semester (Bisa Diedit Langsung)
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   <div>
                     <label class="block text-[11px] font-bold mb-1">Desain Template Sertifikat</label>
                     <select id="cert-cfg-design" onchange="updateCertTemplateField('design', this.value)" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-bold">
-                      <option value="classic-gold">Klasik Emas Elegan (Default)</option>
-                      <option value="royal-blue">Royal Blue & Gold</option>
-                      <option value="playful-kids">Taman Ceria Anak PAUD</option>
-                      <option value="emerald-islami">Hijau Zamrud & Emas</option>
-                      <option value="pastel-rainbow">Pelangi Kreatif Pastel</option>
+                      <option value="classic-gold">Klasik Emas Elegan (Ukiran Sudut)</option>
+                      <option value="royal-blue">Royal Blue & Gold Medali</option>
+                      <option value="playful-kids">Taman Ceria Anak PAUD (Ilustrasi)</option>
+                      <option value="emerald-islami">Hijau Zamrud & Emas Ornamen</option>
+                      <option value="pastel-rainbow">Pelangi Kreatif Pastel Bintang</option>
+                      <option value="modern-ribbon">Pita Kehormatan Nusantara</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold mb-1">Jenis Huruf (Font) Sertifikat</label>
+                    <select id="cert-cfg-font" onchange="updateCertTemplateField('fontStyle', this.value)" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-bold">
+                      <option value="royal-serif">Klasik Piagam (Cinzel & Playfair)</option>
+                      <option value="calligraphy-gold">Kaligrafi Mewah (Great Vibes & Serif)</option>
+                      <option value="playful-paud">Ceria Ramah Anak (Fredoka)</option>
+                      <option value="modern-clean">Modern Elegan (Plus Jakarta Sans)</option>
                     </select>
                   </div>
                   <div>
@@ -1530,7 +1592,7 @@ const firebaseConfig = {
                     <label class="block text-[11px] font-bold mb-1">Kalimat Pembuka</label>
                     <input type="text" id="cert-cfg-opening" oninput="updateCertTemplateField('opening', this.value)" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs" />
                   </div>
-                  <div class="sm:col-span-2">
+                  <div class="sm:col-span-3">
                     <label class="block text-[11px] font-bold mb-1">Isi Keterangan Penghargaan</label>
                     <input type="text" id="cert-cfg-body" oninput="updateCertTemplateField('body', this.value)" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs" />
                   </div>
@@ -1608,6 +1670,12 @@ const firebaseConfig = {
                 <option value="Perempuan">Perempuan</option>
               </select>
             </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold mb-1">Kelompok Guru Kelas / Wali Kelas</label>
+              <select id="std-teacher-id" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-bold">
+                <option value="">-- Guru Kelas Utama --</option>
+              </select>
+            </div>
             <div>
               <label class="block text-xs font-bold mb-1">Tempat Lahir</label>
               <input type="text" id="std-tempat-lahir" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm" />
@@ -1654,6 +1722,49 @@ const firebaseConfig = {
       </div>
     </div>
 
+    <!-- Modal Tambah / Edit Guru Kelas (Multi-Guru) -->
+    <div id="teacher-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs no-print">
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+          <h3 id="teacher-modal-title" class="font-display font-extrabold text-lg">Tambah Guru Kelas</h3>
+          <button type="button" onclick="closeTeacherModal()" class="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <form id="teacher-form" class="mt-4 space-y-3.5">
+          <input type="hidden" id="edit-teacher-id" />
+          <div>
+            <label class="block text-xs font-bold mb-1">Nama Lengkap & Gelar Guru *</label>
+            <input type="text" id="tch-nama" required placeholder="Contoh: Siti Rahmawati, S.Pd" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">NIP / NUPTK</label>
+            <input type="text" id="tch-nip" placeholder="19900101 202001 2 001" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">Nama Kelompok / Kelas Binaan</label>
+            <input type="text" id="tch-kelompok" placeholder="Contoh: Kelompok A1 / Bintang" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">Mode Tanda Tangan Guru</label>
+            <select id="tch-ttd-mode" onchange="toggleTeacherModalTtdUpload(this.value)" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-bold outline-none">
+              <option value="biasa">TTD Biasa (Kosong / Tanda Tangan Basah)</option>
+              <option value="upload">TTD Upload (Gambar TTD)</option>
+              <option value="barcode">TTD Barcode (QR Scan Otomatis)</option>
+            </select>
+          </div>
+          <div id="tch-ttd-upload-wrap" class="hidden">
+            <input type="file" accept="image/*" onchange="handleTeacherModalTtdUpload(event)" class="w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-royal-900 file:text-white" />
+            <div id="tch-ttd-preview" class="mt-1.5 text-[11px] text-emerald-600 font-bold"></div>
+          </div>
+          <div class="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+            <button type="button" onclick="closeTeacherModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Batal</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-royal-900 hover:bg-royal-800 text-white text-xs font-bold">Simpan Guru</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
   </div>
 
   <!-- =========================================================================
@@ -1678,6 +1789,7 @@ const firebaseConfig = {
   messagingSenderId: "800751507178",
   appId: "1:800751507178:web:b6adf9197a292ccbad2993"
 };
+
     // PWA Service Worker Dinamis via Blob
     if ('serviceWorker' in navigator) {
       const swCode = `
@@ -1721,7 +1833,7 @@ const firebaseConfig = {
     let selectedAssessmentStudentId = '';
     let selectedStudentIds = new Set();
     let tempSingleStudentPhoto = '';
-
+    let tempTeacherModalTtdImage = '';
     let raporTemplateConfig = {
       design: 'royal-gold',
       fontFamily: 'sans',
@@ -1734,10 +1846,11 @@ const firebaseConfig = {
 
     let certTemplateConfig = {
       design: 'classic-gold',
+      fontStyle: 'royal-serif',
       title: 'SERTIFIKAT PERKEMBANGAN SEMESTER',
       subtitle: 'Nomor: 421.1 / SERT-PAUD / 2025',
       opening: 'Diberikan dengan bangga dan apresiasi kepada:',
-      body: 'Telah mengikuti seluruh kegiatan bermain dan belajar dengan penuh semangat serta menunjukkan perkembangan positif pada aspek Nilai Agama & Budi Pekerti, Jati Diri, dan Dasar-dasar Literasi & STEAM selama satu semester.'
+      body: 'Telah mengikuti seluruh kegiatan bermain dan belajar dengan penuh semangat serta menunjukkan perkembangan positif pada aspek Nilai Agama & Budi Pekerti, Jati Diri, Dasar-dasar Literasi & STEAM, serta Kegiatan Kokurikuler selama satu semester.'
     };
 
     // Data Simulasi In-Memory (Hanya Aktif Jika IS_PREVIEW === true)
@@ -1810,7 +1923,7 @@ const firebaseConfig = {
         literasi_usePhoto: false,
         literasi_photo: '',
         p5_status: 'Berkembang Sesuai Harapan',
-        p5_narasi: 'Dalam projek P5 bertema Aku Sayang Bumi, ananda Aisyah aktif menyiram tanaman di taman sekolah bersama kelompoknya dengan penuh tanggung jawab.',
+        p5_narasi: 'Dalam kegiatan kokurikuler bertema Aku Sayang Bumi, ananda Aisyah aktif menyiram tanaman di taman sekolah bersama kelompoknya dengan penuh tanggung jawab.',
         p5_usePhoto: false,
         p5_photo: '',
         tinggi: '112',
@@ -2402,6 +2515,12 @@ const firebaseConfig = {
       document.getElementById('prof-guru-nip').value = activeSchool.nipGuru || '';
       document.getElementById('prof-guru-ttd-mode').value = activeSchool.guruTtdMode || 'biasa';
 
+      if (!Array.isArray(activeSchool.teachers)) {
+        activeSchool.teachers = [];
+      }
+      renderSchoolTeachersList();
+      populateTeacherDropdowns();
+
       toggleTtdUploadBox('ks');
       toggleTtdUploadBox('guru');
 
@@ -2477,6 +2596,7 @@ const firebaseConfig = {
         nipGuru: document.getElementById('prof-guru-nip').value.trim(),
         guruTtdMode: document.getElementById('prof-guru-ttd-mode').value,
         guruTtdImage: activeSchool.guruTtdImage || '',
+        teachers: activeSchool.teachers || [],
         logoBase64: activeSchool.logoBase64 || '',
         watermarkBase64: activeSchool.watermarkBase64 || '',
         certTemplate: certTemplateConfig,
@@ -2500,6 +2620,239 @@ const firebaseConfig = {
       syncSchoolProfileForm();
       showSuccessPopup('Identitas satuan PAUD/TK & pengaturan TTD berhasil disimpan.');
     });
+
+    // =========================================================================
+    // MANAJEMEN MULTI-GURU / WALI KELAS & PENGELOMPOKAN MURID
+    // =========================================================================
+    function getAllTeachersList() {
+      const list = [];
+      if (activeSchool?.guruKelas) {
+        list.push({
+          id: 'default',
+          nama: activeSchool.guruKelas,
+          nip: activeSchool.nipGuru || '',
+          kelompok: activeSchool.kelompok || 'Guru Utama',
+          ttdMode: activeSchool.guruTtdMode || 'biasa',
+          ttdImage: activeSchool.guruTtdImage || '',
+          isDefault: true
+        });
+      }
+      (activeSchool?.teachers || []).forEach((t) => {
+        list.push({ ...t, isDefault: false });
+      });
+      return list;
+    }
+
+    function resolveStudentTeacher(std) {
+      const tid = std?.teacherId || '';
+      if (tid && tid !== 'default') {
+        const found = (activeSchool?.teachers || []).find((t) => t.id === tid);
+        if (found) return found;
+      }
+      return {
+        id: 'default',
+        nama: activeSchool?.guruKelas || 'Guru Kelas',
+        nip: activeSchool?.nipGuru || '-',
+        kelompok: activeSchool?.kelompok || 'Kelompok B',
+        ttdMode: activeSchool?.guruTtdMode || 'biasa',
+        ttdImage: activeSchool?.guruTtdImage || ''
+      };
+    }
+
+    function renderSchoolTeachersList() {
+      const listEl = document.getElementById('school-teachers-list');
+      if (!listEl) return;
+      const teachers = activeSchool?.teachers || [];
+
+      if (teachers.length === 0) {
+        listEl.innerHTML = `<div class="col-span-full text-xs text-slate-500 dark:text-slate-400 bg-white/70 dark:bg-slate-900/60 p-3.5 rounded-xl border border-dashed border-slate-300 dark:border-slate-700">Belum ada guru kelas tambahan. Klik <strong>Tambah Guru Kelas</strong> jika sekolah memiliki lebih dari 1 guru.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = teachers.map((t) => {
+        const count = schoolStudentsCache.filter((s) => s.teacherId === t.id).length;
+        return `
+          <div class="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-bold text-xs text-slate-900 dark:text-white truncate">${escapeHtml(t.nama)}</div>
+              <div class="text-[11px] text-royal-900 dark:text-gold-400 font-semibold truncate">${escapeHtml(t.kelompok || 'Kelompok')} • ${count} Murid</div>
+              <div class="text-[10px] text-slate-500">NIP/NUPTK: ${escapeHtml(t.nip || '-')} • TTD: ${escapeHtml((t.ttdMode || 'biasa').toUpperCase())}</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="openTeacherModal('${t.id}')" class="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-950 text-[11px] font-bold">Edit</button>
+              <button type="button" onclick="deleteTeacherItem('${t.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-100 text-rose-700 text-[11px] font-bold">Hapus</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function populateTeacherDropdowns() {
+      const teachers = getAllTeachersList();
+      const filterOpts = `<option value="all">Semua Guru</option>` +
+        teachers.map((t) => `<option value="${t.id}">${escapeHtml(t.nama)} (${escapeHtml(t.kelompok || '-')})</option>`).join('');
+
+      const assignOpts = teachers.map((t) => `<option value="${t.id}">${escapeHtml(t.nama)} (${escapeHtml(t.kelompok || '-')})</option>`).join('');
+
+      ['students-teacher-filter', 'assessment-teacher-filter', 'print-teacher-filter'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+          const prev = el.value;
+          el.innerHTML = filterOpts;
+          if ([...el.options].some((o) => o.value === prev)) el.value = prev;
+        }
+      });
+
+      const stdTeacherEl = document.getElementById('std-teacher-id');
+      if (stdTeacherEl) stdTeacherEl.innerHTML = assignOpts || `<option value="default">Guru Kelas Utama</option>`;
+
+      const bulkAssignEl = document.getElementById('bulk-assign-teacher-select');
+      if (bulkAssignEl) bulkAssignEl.innerHTML = assignOpts || `<option value="default">Guru Kelas Utama</option>`;
+    }
+
+    window.openTeacherModal = function(teacherId = '') {
+      const modal = document.getElementById('teacher-modal');
+      document.getElementById('teacher-form').reset();
+      document.getElementById('edit-teacher-id').value = teacherId;
+      tempTeacherModalTtdImage = '';
+      document.getElementById('tch-ttd-preview').textContent = '';
+
+      if (teacherId) {
+        const found = (activeSchool.teachers || []).find((t) => t.id === teacherId);
+        if (found) {
+          document.getElementById('teacher-modal-title').textContent = 'Edit Guru Kelas';
+          document.getElementById('tch-nama').value = found.nama || '';
+          document.getElementById('tch-nip').value = found.nip || '';
+          document.getElementById('tch-kelompok').value = found.kelompok || '';
+          document.getElementById('tch-ttd-mode').value = found.ttdMode || 'biasa';
+          tempTeacherModalTtdImage = found.ttdImage || '';
+          if (tempTeacherModalTtdImage) {
+            document.getElementById('tch-ttd-preview').textContent = 'Gambar TTD guru tersimpan.';
+          }
+        }
+      } else {
+        document.getElementById('teacher-modal-title').textContent = 'Tambah Guru Kelas';
+      }
+
+      toggleTeacherModalTtdUpload(document.getElementById('tch-ttd-mode').value);
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    window.closeTeacherModal = function() {
+      const modal = document.getElementById('teacher-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    window.toggleTeacherModalTtdUpload = function(mode) {
+      document.getElementById('tch-ttd-upload-wrap').classList.toggle('hidden', mode !== 'upload');
+    };
+
+    window.handleTeacherModalTtdUpload = async function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      tempTeacherModalTtdImage = await compressImageFile(file, 320, 0.85);
+      document.getElementById('tch-ttd-preview').textContent = 'Gambar TTD guru siap disimpan.';
+    };
+
+    document.getElementById('teacher-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('edit-teacher-id').value;
+      const item = {
+        id: editId || ('tch_' + Date.now()),
+        nama: document.getElementById('tch-nama').value.trim(),
+        nip: document.getElementById('tch-nip').value.trim(),
+        kelompok: document.getElementById('tch-kelompok').value.trim() || 'Kelompok Belajar',
+        ttdMode: document.getElementById('tch-ttd-mode').value,
+        ttdImage: tempTeacherModalTtdImage
+      };
+
+      if (!Array.isArray(activeSchool.teachers)) activeSchool.teachers = [];
+      if (editId) {
+        const idx = activeSchool.teachers.findIndex((t) => t.id === editId);
+        if (idx > -1) activeSchool.teachers[idx] = item;
+      } else {
+        activeSchool.teachers.push(item);
+      }
+
+      if (IS_PREVIEW) {
+        const sIdx = previewSchools.findIndex((s) => s.id === activeSchool.id);
+        if (sIdx > -1) previewSchools[sIdx] = { ...activeSchool };
+      } else {
+        try {
+          await updateDoc(doc(db, 'schools', activeSchool.id), { teachers: activeSchool.teachers });
+        } catch (err) {
+          showToast('Gagal menyimpan data guru: ' + err.message);
+          return;
+        }
+      }
+
+      closeTeacherModal();
+      renderSchoolTeachersList();
+      populateTeacherDropdowns();
+      showSuccessPopup(editId ? 'Data guru kelas diperbarui.' : 'Guru kelas baru berhasil ditambahkan.');
+    });
+
+    window.deleteTeacherItem = async function(teacherId) {
+      activeSchool.teachers = (activeSchool.teachers || []).filter((t) => t.id !== teacherId);
+      if (IS_PREVIEW) {
+        const sIdx = previewSchools.findIndex((s) => s.id === activeSchool.id);
+        if (sIdx > -1) previewSchools[sIdx] = { ...activeSchool };
+      } else {
+        try {
+          await updateDoc(doc(db, 'schools', activeSchool.id), { teachers: activeSchool.teachers });
+        } catch (err) {
+          showToast('Gagal menghapus guru: ' + err.message);
+          return;
+        }
+      }
+      renderSchoolTeachersList();
+      populateTeacherDropdowns();
+      showSuccessPopup('Guru kelas telah dihapus.');
+    };
+
+    window.assignSelectedStudentsToTeacher = async function() {
+      if (selectedStudentIds.size === 0) return;
+      const targetTeacherId = document.getElementById('bulk-assign-teacher-select').value;
+      const ids = Array.from(selectedStudentIds);
+
+      if (IS_PREVIEW) {
+        previewStudents.forEach((s) => {
+          if (selectedStudentIds.has(s.id)) s.teacherId = targetTeacherId;
+        });
+      } else {
+        try {
+          for (const id of ids) {
+            await updateDoc(doc(db, 'students', id), { teacherId: targetTeacherId });
+          }
+        } catch (err) {
+          showToast('Gagal mengelompokkan murid: ' + err.message);
+          return;
+        }
+      }
+
+      selectedStudentIds.clear();
+      await loadSchoolData();
+      renderSchoolTeachersList();
+      renderStudentsGrid();
+      showSuccessPopup(`${ids.length} peserta didik berhasil dikelompokkan ke guru terpilih.`);
+    };
+
+    window.onChangeAssessmentTeacherFilter = function() {
+      populateStudentDropdowns();
+      const assSelect = document.getElementById('assessment-student-select');
+      if (assSelect && assSelect.value) {
+        selectedAssessmentStudentId = assSelect.value;
+      }
+      renderAssessmentWorkspace();
+      renderBatchStatusChecklist();
+    };
+
+    window.onChangePrintTeacherFilter = function() {
+      populateStudentDropdowns();
+      refreshPrintPreview();
+    };
 
     async function loadSchoolData() {
       if (IS_PREVIEW) {
@@ -2526,22 +2879,48 @@ const firebaseConfig = {
         selectedAssessmentStudentId = schoolStudentsCache[0].id;
       }
 
+      renderSchoolTeachersList();
+      populateTeacherDropdowns();
       populateStudentDropdowns();
     }
 
     function populateStudentDropdowns() {
-      const optionsHtml = schoolStudentsCache.length === 0
-        ? `<option value="">-- Belum ada peserta didik --</option>`
-        : schoolStudentsCache.map((s) => `<option value="${s.id}">${escapeHtml(s.nama)} (${escapeHtml(s.nisn || '-')})</option>`).join('');
+      const assTeacherFilter = document.getElementById('assessment-teacher-filter')?.value || 'all';
+      const printTeacherFilter = document.getElementById('print-teacher-filter')?.value || 'all';
+
+      const assStudents = assTeacherFilter === 'all'
+        ? schoolStudentsCache
+        : schoolStudentsCache.filter((s) => (s.teacherId || 'default') === assTeacherFilter);
+
+      const printStudents = printTeacherFilter === 'all'
+        ? schoolStudentsCache
+        : schoolStudentsCache.filter((s) => (s.teacherId || 'default') === printTeacherFilter);
+
+      const assOptionsHtml = assStudents.length === 0
+        ? `<option value="">-- Belum ada peserta didik di kelompok ini --</option>`
+        : assStudents.map((s) => `<option value="${s.id}">${escapeHtml(s.nama)} (${escapeHtml(s.nisn || '-')})</option>`).join('');
+
+      const printOptionsHtml = printStudents.length === 0
+        ? `<option value="">-- Belum ada peserta didik di kelompok ini --</option>`
+        : printStudents.map((s) => `<option value="${s.id}">${escapeHtml(s.nama)} (${escapeHtml(s.nisn || '-')})</option>`).join('');
 
       const assSelect = document.getElementById('assessment-student-select');
       const printSelect = document.getElementById('print-student-select');
       if (assSelect) {
-        assSelect.innerHTML = optionsHtml;
-        if (selectedAssessmentStudentId) assSelect.value = selectedAssessmentStudentId;
+        assSelect.innerHTML = assOptionsHtml;
+        if (assStudents.some((s) => s.id === selectedAssessmentStudentId)) {
+          assSelect.value = selectedAssessmentStudentId;
+        } else if (assStudents.length > 0) {
+          selectedAssessmentStudentId = assStudents[0].id;
+          assSelect.value = selectedAssessmentStudentId;
+        }
       }
       if (printSelect) {
-        printSelect.innerHTML = optionsHtml;
+        const prevPrint = printSelect.value;
+        printSelect.innerHTML = printOptionsHtml;
+        if (printStudents.some((s) => s.id === prevPrint)) {
+          printSelect.value = prevPrint;
+        }
       }
     }
 
@@ -2550,15 +2929,26 @@ const firebaseConfig = {
     // =========================================================================
     function renderStudentsGrid() {
       const grid = document.getElementById('students-grid');
+      const teacherFilter = document.getElementById('students-teacher-filter')?.value || 'all';
+      const filteredStudents = teacherFilter === 'all'
+        ? schoolStudentsCache
+        : schoolStudentsCache.filter((s) => (s.teacherId || 'default') === teacherFilter);
+
       updateBulkSelectionUI();
 
-      if (schoolStudentsCache.length === 0) {
-        grid.innerHTML = `<div class="col-span-full bg-white dark:bg-slate-900 p-10 rounded-3xl border border-dashed border-slate-300 dark:border-slate-700 text-center text-xs text-slate-500">Belum ada data peserta didik. Klik <strong>Tambah Murid</strong> atau gunakan <strong>Impor Excel</strong>.</div>`;
+      if (filteredStudents.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-white dark:bg-slate-900 p-10 rounded-3xl border border-dashed border-slate-300 dark:border-slate-700 text-center text-xs text-slate-500">Belum ada data peserta didik pada kelompok ini. Klik <strong>Tambah Murid</strong> atau gunakan <strong>Impor Excel</strong>.</div>`;
         return;
       }
 
-      grid.innerHTML = schoolStudentsCache.map((std) => {
+      grid.innerHTML = filteredStudents.map((std) => {
         const isChecked = selectedStudentIds.has(std.id);
+        const allTeachers = getAllTeachersList();
+        const currentTid = std.teacherId || 'default';
+        const teacherSelectOpts = allTeachers.length > 0
+          ? allTeachers.map((t) => `<option value="${t.id}" ${currentTid === t.id ? 'selected' : ''}>${escapeHtml(t.nama)} (${escapeHtml(t.kelompok || '-')})</option>`).join('')
+          : `<option value="default">Guru Kelas Utama</option>`;
+
         return `
           <div class="bg-white dark:bg-slate-900 p-4 rounded-3xl border ${isChecked ? 'border-royal-900 ring-2 ring-royal-900/20' : 'border-slate-200 dark:border-slate-800'} shadow-xs flex flex-col justify-between gap-3">
             <div class="flex items-start gap-3">
@@ -2572,6 +2962,12 @@ const firebaseConfig = {
                 <div class="text-[11px] text-slate-500 truncate">${escapeHtml(std.jk || '-')} • ${escapeHtml(std.tempatLahir || '-')}, ${escapeHtml(std.tanggalLahir || '-')}</div>
               </div>
             </div>
+            <div class="pt-1">
+              <label class="block text-[10px] font-bold text-slate-400 mb-1">Kelompok Guru Kelas (Ubah Langsung):</label>
+              <select onchange="quickChangeStudentTeacher('${std.id}', this.value)" class="w-full px-2.5 py-1.5 rounded-xl border border-indigo-200 dark:border-slate-700 bg-indigo-50/70 dark:bg-slate-800 text-royal-900 dark:text-gold-400 text-[11px] font-bold outline-none">
+                ${teacherSelectOpts}
+              </select>
+            </div>
             <div class="flex items-center justify-end gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
               <button onclick="goAssessStudent('${std.id}')" class="px-3 py-1.5 rounded-xl bg-royal-50 dark:bg-royal-950 text-royal-900 dark:text-gold-400 text-[11px] font-bold">Nilai</button>
               <button onclick="openStudentModal('${std.id}')" class="px-3 py-1.5 rounded-xl bg-amber-100 text-amber-900 text-[11px] font-bold">Edit</button>
@@ -2582,16 +2978,38 @@ const firebaseConfig = {
       }).join('');
     }
 
-    window.toggleSingleStudentSelection = function(id, checked) {
-      if (checked) selectedStudentIds.add(id);
-      else selectedStudentIds.delete(id);
+    window.quickChangeStudentTeacher = async function(studentId, newTeacherId) {
+      if (IS_PREVIEW) {
+        const s = previewStudents.find((item) => item.id === studentId);
+        if (s) s.teacherId = newTeacherId;
+      } else {
+        try {
+          await updateDoc(doc(db, 'students', studentId), { teacherId: newTeacherId });
+        } catch (err) {
+          showToast('Gagal memindahkan guru kelas: ' + err.message);
+          return;
+        }
+      }
+      await loadSchoolData();
       renderStudentsGrid();
+      showToast('Kelompok guru peserta didik diperbarui.');
+    };
+
+    window.toggleSingleStudentSelection = function(studentId, checked) {
+      if (checked) selectedStudentIds.add(studentId);
+      else selectedStudentIds.delete(studentId);
+      updateBulkSelectionUI();
     };
 
     window.toggleSelectAllStudents = function(checked) {
       selectedStudentIds.clear();
+      const teacherFilter = document.getElementById('students-teacher-filter')?.value || 'all';
+      const targetList = teacherFilter === 'all'
+        ? schoolStudentsCache
+        : schoolStudentsCache.filter((s) => (s.teacherId || 'default') === teacherFilter);
+
       if (checked) {
-        schoolStudentsCache.forEach((s) => selectedStudentIds.add(s.id));
+        targetList.forEach((s) => selectedStudentIds.add(s.id));
       }
       renderStudentsGrid();
     };
@@ -2599,9 +3017,11 @@ const firebaseConfig = {
     function updateBulkSelectionUI() {
       const countEl = document.getElementById('selected-students-count');
       const btnDelSel = document.getElementById('btn-delete-selected-students');
+      const btnBulkAssign = document.getElementById('btn-bulk-assign-teacher');
       const selectAllCb = document.getElementById('select-all-students-checkbox');
       if (countEl) countEl.textContent = selectedStudentIds.size;
       if (btnDelSel) btnDelSel.disabled = selectedStudentIds.size === 0;
+      if (btnBulkAssign) btnBulkAssign.disabled = selectedStudentIds.size === 0;
       if (selectAllCb) {
         selectAllCb.checked = schoolStudentsCache.length > 0 && selectedStudentIds.size === schoolStudentsCache.length;
       }
@@ -2665,6 +3085,7 @@ const firebaseConfig = {
       document.getElementById('edit-student-id').value = studentId;
       tempSingleStudentPhoto = '';
       document.getElementById('modal-student-photo-preview').innerHTML = 'FOTO';
+      populateTeacherDropdowns();
 
       if (studentId) {
         const std = schoolStudentsCache.find((s) => s.id === studentId);
@@ -2674,6 +3095,7 @@ const firebaseConfig = {
           document.getElementById('std-panggilan').value = std.panggilan || '';
           document.getElementById('std-nisn').value = std.nisn || '';
           document.getElementById('std-jk').value = std.jk || 'Laki-laki';
+          document.getElementById('std-teacher-id').value = std.teacherId || 'default';
           document.getElementById('std-agama').value = std.agama || 'Islam';
           document.getElementById('std-tempat-lahir').value = std.tempatLahir || '';
           document.getElementById('std-tanggal-lahir').value = std.tanggalLahir || '';
@@ -2718,6 +3140,7 @@ const firebaseConfig = {
         panggilan: document.getElementById('std-panggilan').value.trim(),
         nisn: document.getElementById('std-nisn').value.trim(),
         jk: document.getElementById('std-jk').value,
+        teacherId: document.getElementById('std-teacher-id').value || 'default',
         agama: document.getElementById('std-agama').value.trim(),
         tempatLahir: document.getElementById('std-tempat-lahir').value.trim(),
         tanggalLahir: document.getElementById('std-tanggal-lahir').value.trim(),
@@ -2752,6 +3175,7 @@ const firebaseConfig = {
 
       closeStudentModal();
       await loadSchoolData();
+      renderSchoolTeachersList();
       renderStudentsGrid();
       showSuccessPopup(studentId ? 'Biodata murid diperbarui.' : 'Peserta didik baru berhasil ditambahkan.');
     });
@@ -2777,12 +3201,14 @@ const firebaseConfig = {
 
     // Template, Ekspor & Impor Excel Peserta Didik (.xlsx)
     window.downloadStudentExcelTemplate = function() {
+      const defaultTeacherName = activeSchool?.guruKelas || 'Rina Marlina, S.Pd';
       const sampleRows = [
         {
           NAMA_LENGKAP: 'Aisyah Humaira Azzahra',
           PANGGILAN: 'Aisyah',
           NIS_NISN: '2025001',
           JENIS_KELAMIN: 'Perempuan',
+          GURU_KELAS: defaultTeacherName,
           AGAMA: 'Islam',
           TEMPAT_LAHIR: 'Cianjur',
           TANGGAL_LAHIR: '14 April 2020',
@@ -2806,21 +3232,25 @@ const firebaseConfig = {
         showToast('Belum ada data peserta didik untuk diekspor.');
         return;
       }
-      const rows = schoolStudentsCache.map((s) => ({
-        NAMA_LENGKAP: s.nama || '',
-        PANGGILAN: s.panggilan || '',
-        NIS_NISN: s.nisn || '',
-        JENIS_KELAMIN: s.jk || '',
-        AGAMA: s.agama || '',
-        TEMPAT_LAHIR: s.tempatLahir || '',
-        TANGGAL_LAHIR: s.tanggalLahir || '',
-        ANAK_KE: s.anakKe || '',
-        NAMA_AYAH: s.namaAyah || '',
-        NAMA_IBU: s.namaIbu || '',
-        PEKERJAAN_AYAH: s.pekerjaanAyah || '',
-        PEKERJAAN_IBU: s.pekerjaanIbu || '',
-        ALAMAT: s.alamat || ''
-      }));
+      const rows = schoolStudentsCache.map((s) => {
+        const tch = resolveStudentTeacher(s);
+        return {
+          NAMA_LENGKAP: s.nama || '',
+          PANGGILAN: s.panggilan || '',
+          NIS_NISN: s.nisn || '',
+          JENIS_KELAMIN: s.jk || '',
+          GURU_KELAS: tch.nama || '',
+          AGAMA: s.agama || '',
+          TEMPAT_LAHIR: s.tempatLahir || '',
+          TANGGAL_LAHIR: s.tanggalLahir || '',
+          ANAK_KE: s.anakKe || '',
+          NAMA_AYAH: s.namaAyah || '',
+          NAMA_IBU: s.namaIbu || '',
+          PEKERJAAN_AYAH: s.pekerjaanAyah || '',
+          PEKERJAAN_IBU: s.pekerjaanIbu || '',
+          ALAMAT: s.alamat || ''
+        };
+      });
       const ws = XLSX.utils.json_to_sheet(rows);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Data_Murid');
@@ -2857,9 +3287,15 @@ const firebaseConfig = {
         }
 
         let importedCount = 0;
+        const allTeachers = getAllTeachersList();
         for (const r of rows) {
           const nama = String(pickExcelCol(r, ['nama_lengkap', 'namalengkap', 'nama']) || '').trim();
           if (!nama) continue;
+
+          const guruCol = String(pickExcelCol(r, ['guru_kelas', 'gurukelas', 'walikelas', 'guru']) || '').trim().toLowerCase();
+          const matchedTeacher = guruCol
+            ? allTeachers.find((t) => t.nama.toLowerCase().includes(guruCol) || (t.kelompok && t.kelompok.toLowerCase().includes(guruCol)))
+            : null;
 
           const payload = {
             schoolId: activeSchool.id,
@@ -2867,6 +3303,7 @@ const firebaseConfig = {
             panggilan: String(pickExcelCol(r, ['panggilan', 'namapanggilan']) || nama.split(' ')[0]).trim(),
             nisn: String(pickExcelCol(r, ['nis_nisn', 'nisn', 'nis']) || '').trim(),
             jk: String(pickExcelCol(r, ['jenis_kelamin', 'jeniskelamin', 'jk']) || 'Laki-laki').trim(),
+            teacherId: matchedTeacher ? matchedTeacher.id : 'default',
             agama: String(pickExcelCol(r, ['agama']) || 'Islam').trim(),
             tempatLahir: String(pickExcelCol(r, ['tempat_lahir', 'tempatlahir']) || '').trim(),
             tanggalLahir: String(pickExcelCol(r, ['tanggal_lahir', 'tanggallahir']) || '').trim(),
@@ -3007,7 +3444,7 @@ const firebaseConfig = {
         { key: 'agama', badge: 'CP 1', title: '1. Nilai Agama dan Budi Pekerti' },
         { key: 'jatidiri', badge: 'CP 2', title: '2. Jati Diri' },
         { key: 'literasi', badge: 'CP 3', title: '3. Dasar-dasar Literasi, Matematika, Sains, Teknologi, Rekayasa, dan Seni' },
-        { key: 'p5', badge: 'P5', title: '4. Projek Penguatan Profil Pelajar Pancasila (P5)' }
+        { key: 'p5', badge: 'KOKURIKULER', title: '4. Kegiatan Kokurikuler' }
       ];
 
       const statusOptions = [
@@ -3173,19 +3610,19 @@ const firebaseConfig = {
           agama: `Alhamdulillah, ananda ${panggilan} menunjukkan capaian ${stLower} dalam membiasakan berdoa sebelum belajar, bersikap santun, dan menjaga kebersihan diri serta lingkungan.`,
           jatidiri: `Ananda ${panggilan} menunjukkan capaian ${stLower} dalam mengenali emosi diri, bersikap percaya diri saat bermain bersama teman, serta terampil melakukan gerakan motorik.`,
           literasi: `Ananda ${panggilan} menunjukkan capaian ${stLower} dalam menyimak cerita, mengenal huruf dan angka sederhana, serta berani berkreasi membuat karya seni.`,
-          p5: `Dalam projek P5, ananda ${panggilan} menunjukkan capaian ${stLower} dalam bekerja sama dengan teman kelompok serta peduli merawat lingkungan sekitar.`
+          p5: `Dalam kegiatan kokurikuler, ananda ${panggilan} menunjukkan capaian ${stLower} dalam bekerja sama dengan teman kelompok serta peduli merawat lingkungan sekitar.`
         },
         sedang: {
           agama: `Alhamdulillah, ananda ${panggilan} menunjukkan capaian ${stLower} dalam mengenal nilai agama dan budi pekerti. Ananda terbiasa berdoa sebelum dan sesudah kegiatan, menyayangi sesama teman, serta menjaga kebersihan lingkungan sekitar.`,
           jatidiri: `Ananda ${panggilan} menunjukkan capaian ${stLower} dalam aspek jati diri. Ananda mampu mengenali perasaannya dengan positif, percaya diri saat berinteraksi di kelas, serta terampil mengikuti aktivitas motorik dan kemandirian diri.`,
           literasi: `Ananda ${panggilan} menunjukkan capaian ${stLower} pada dasar-dasar literasi dan STEAM. Ananda antusias menyimak cerita, mengenal konsep bilangan serta bentuk geometri sederhana, dan kreatif saat bereksplorasi membuat karya.`,
-          p5: `Dalam kegiatan Projek Penguatan Profil Pelajar Pancasila (P5), ananda ${panggilan} menunjukkan capaian ${stLower}, aktif bekerja sama dengan teman kelompok, serta menunjukkan rasa ingin tahu dan kepedulian terhadap lingkungan.`
+          p5: `Dalam kegiatan kokurikuler satuan PAUD, ananda ${panggilan} menunjukkan capaian ${stLower}, aktif bekerja sama dengan teman kelompok, serta menunjukkan rasa ingin tahu dan kepedulian terhadap lingkungan.`
         },
         panjang: {
           agama: `Alhamdulillah, pada semester ini ananda ${panggilan} menunjukkan perkembangan yang ${stLower} dalam elemen Nilai Agama dan Budi Pekerti. Ananda terbiasa mengucapkan salam, melafalkan doa sebelum dan sesudah melakukan kegiatan dengan tertib, menunjukkan sikap jujur serta empati dengan berbagi mainan kepada teman, dan ikut menjaga kebersihan ruang kelas sebagai wujud rasa syukur kepada Tuhan Yang Maha Esa.`,
           jatidiri: `Pada elemen Jati Diri, ananda ${panggilan} menunjukkan capaian ${stLower} yang sangat positif. Ananda mampu mengenali dan mengekspresikan perasaannya secara wajar, berani tampil bercerita di hadapan teman-teman dengan percaya diri, menaati aturan bermain bersama, serta menunjukkan koordinasi motorik kasar dan halus yang terampil dalam berbagai kegiatan kemandirian sehari-hari di sekolah.`,
           literasi: `Pada elemen Dasar-dasar Literasi, Matematika, Sains, Teknologi, Rekayasa, dan Seni, ananda ${panggilan} menunjukkan capaian ${stLower}. Ananda sangat antusias menyimak dan menceritakan kembali isi buku cerita bergambar, mampu mengelompokkan benda berdasarkan warna, ukuran, dan bentuk geometri, mengenal konsep bilangan sederhana, serta aktif bereksplorasi menciptakan karya kreatif menggunakan beragam media di sekitar.`,
-          p5: `Melalui kegiatan Projek Penguatan Profil Pelajar Pancasila (P5), ananda ${panggilan} menunjukkan capaian ${stLower} dalam membangun karakter gotong royong, kemandirian, dan bernalar kritis. Ananda terlibat aktif sejak tahap pengenalan hingga aksi nyata bersama teman kelompoknya, senang mengajukan pertanyaan tentang hal-hal baru yang diamati, serta menunjukkan kepedulian tinggi dalam merawat lingkungan sekitar.`
+          p5: `Melalui kegiatan kokurikuler satuan pendidikan, ananda ${panggilan} menunjukkan capaian ${stLower} dalam membangun karakter gotong royong, kemandirian, dan bernalar kritis. Ananda terlibat aktif sejak tahap pengenalan hingga aksi nyata bersama teman kelompoknya, senang mengajukan pertanyaan tentang hal-hal baru yang diamati, serta menunjukkan kepedulian tinggi dalam merawat lingkungan sekitar.`
         }
       };
 
@@ -3247,170 +3684,7 @@ const firebaseConfig = {
       }
 
       await loadSchoolData();
-      renderAssessmentWorkspace();
-      showSuccessPopup(`Narasi otomatis (${lengthMode}) berhasil diterapkan & disimpan untuk ${schoolStudentsCache.length} murid.`);
-    };
-
-    // Panel Penilaian Cepat Status Capaian (Ceklis Semua Anak)
-    window.toggleQuickBatchStatusPanel = function() {
-      const panel = document.getElementById('quick-batch-status-panel');
-      const willOpen = panel.classList.contains('hidden');
-      panel.classList.toggle('hidden', !willOpen);
-      if (willOpen) {
-        renderBatchStatusChecklist();
-      }
-      lucide.createIcons();
-    };
-
-    function renderBatchStatusChecklist() {
-      const listEl = document.getElementById('batch-students-checklist');
-      const totalEl = document.getElementById('batch-total-count');
-      const checkAllEl = document.getElementById('batch-check-all-students');
-      if (!listEl) return;
-
-      if (totalEl) totalEl.textContent = schoolStudentsCache.length;
-      if (checkAllEl) checkAllEl.checked = true;
-
-      if (schoolStudentsCache.length === 0) {
-        listEl.innerHTML = `<div class="col-span-full text-xs text-slate-500 py-2">Belum ada data peserta didik.</div>`;
-        updateBatchCheckedCount();
-        return;
-      }
-
-      listEl.innerHTML = schoolStudentsCache.map((std) => {
-        const ass = getOrCreateAssessmentRecord(std.id);
-        return `
-          <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 cursor-pointer hover:border-royal-900 transition">
-            <input type="checkbox" checked value="${std.id}" onchange="updateBatchCheckedCount()" class="batch-student-cb w-4 h-4 rounded border-slate-300 text-royal-900 cursor-pointer shrink-0" />
-            <div class="min-w-0 flex-1">
-              <div class="text-xs font-bold text-slate-900 dark:text-white truncate">${escapeHtml(std.nama)}</div>
-              <div class="text-[10px] text-slate-500 truncate">Saat ini: ${escapeHtml(ass.agama_status || 'Berkembang Sesuai Harapan')}</div>
-            </div>
-          </label>
-        `;
-      }).join('');
-      updateBatchCheckedCount();
-    }
-
-    window.toggleAllBatchStatusCheckboxes = function(checked) {
-      document.querySelectorAll('.batch-student-cb').forEach((cb) => {
-        cb.checked = checked;
-      });
-      updateBatchCheckedCount();
-    };
-
-    window.updateBatchCheckedCount = function() {
-      const allCbs = document.querySelectorAll('.batch-student-cb');
-      const checkedCbs = document.querySelectorAll('.batch-student-cb:checked');
-      const countEl = document.getElementById('batch-checked-count');
-      const checkAllEl = document.getElementById('batch-check-all-students');
-      if (countEl) countEl.textContent = checkedCbs.length;
-      if (checkAllEl) checkAllEl.checked = allCbs.length > 0 && checkedCbs.length === allCbs.length;
-    };
-
-    window.applyBatchStatusToCheckedStudents = async function() {
-      const checkedIds = Array.from(document.querySelectorAll('.batch-student-cb:checked')).map((cb) => cb.value);
-      if (checkedIds.length === 0) {
-        showToast('Pilih/ceklis minimal 1 peserta didik terlebih dahulu.');
-        return;
-      }
-
-      const aspect = document.getElementById('batch-status-aspect').value;
-      const statusValue = document.getElementById('batch-status-value').value;
-
-      try {
-        for (const studentId of checkedIds) {
-          const base = getOrCreateAssessmentRecord(studentId);
-          const updated = {
-            ...base,
-            schoolId: activeSchool.id,
-            studentId
-          };
-
-          if (aspect === 'all' || aspect === 'agama') updated.agama_status = statusValue;
-          if (aspect === 'all' || aspect === 'jatidiri') updated.jatidiri_status = statusValue;
-          if (aspect === 'all' || aspect === 'literasi') updated.literasi_status = statusValue;
-          if (aspect === 'all' || aspect === 'p5') updated.p5_status = statusValue;
-
-          if (IS_PREVIEW) {
-            const idx = previewAssessments.findIndex((a) => a.studentId === studentId && a.schoolId === activeSchool.id);
-            if (idx > -1) previewAssessments[idx] = updated;
-            else previewAssessments.push({ ...updated, id: 'ass_' + Date.now() + '_' + studentId });
-          } else {
-            await setDoc(doc(db, 'assessments', `${activeSchool.id}_${studentId}`), updated, { merge: true });
-          }
-        }
-
-        await loadSchoolData();
-        renderAssessmentWorkspace();
-        renderBatchStatusChecklist();
-        showSuccessPopup(`Status "${statusValue}" berhasil diterapkan ke ${checkedIds.length} anak terpilih.`);
-      } catch (err) {
-        showToast('Gagal menyimpan penilaian massal: ' + err.message);
-      }
-    };
-
-    window.autoFillReflection = function() {
-      const std = schoolStudentsCache.find((s) => s.id === selectedAssessmentStudentId);
-      const lengthMode = document.getElementById('bulk-narasi-length')?.value || 'sedang';
-      document.getElementById('ass-catatan-guru').value = buildReflectionText(std, lengthMode);
-    };
-
-    function upsertAssessmentInMemory(rec) {
-      const idx = schoolAssessmentsCache.findIndex((a) => a.studentId === rec.studentId);
-      if (idx > -1) schoolAssessmentsCache[idx] = rec;
-      else schoolAssessmentsCache.push(rec);
-    }
-
-    window.saveFullAssessment = async function() {
-      if (!selectedAssessmentStudentId) return;
-      const existing = getOrCreateAssessmentRecord(selectedAssessmentStudentId);
-
-      const updated = {
-        ...existing,
-        schoolId: activeSchool.id,
-        studentId: selectedAssessmentStudentId,
-        agama_status: document.getElementById('ass-agama-status').value,
-        agama_narasi: document.getElementById('ass-agama-narasi').value.trim(),
-        agama_usePhoto: document.getElementById('ass-agama-usephoto').value === 'true',
-        jatidiri_status: document.getElementById('ass-jatidiri-status').value,
-        jatidiri_narasi: document.getElementById('ass-jatidiri-narasi').value.trim(),
-        jatidiri_usePhoto: document.getElementById('ass-jatidiri-usephoto').value === 'true',
-        literasi_status: document.getElementById('ass-literasi-status').value,
-        literasi_narasi: document.getElementById('ass-literasi-narasi').value.trim(),
-        literasi_usePhoto: document.getElementById('ass-literasi-usephoto').value === 'true',
-        p5_status: document.getElementById('ass-p5-status').value,
-        p5_narasi: document.getElementById('ass-p5-narasi').value.trim(),
-        p5_usePhoto: document.getElementById('ass-p5-usephoto').value === 'true',
-        tinggi: document.getElementById('ass-tinggi').value.trim(),
-        berat: document.getElementById('ass-berat').value.trim(),
-        lingkarKepala: document.getElementById('ass-lk').value.trim(),
-        mata: document.getElementById('ass-mata').value.trim(),
-        telinga: document.getElementById('ass-telinga').value.trim(),
-        gigi: document.getElementById('ass-gigi').value.trim(),
-        sakit: document.getElementById('ass-sakit').value.trim(),
-        izin: document.getElementById('ass-izin').value.trim(),
-        alpha: document.getElementById('ass-alpha').value.trim(),
-        predikatSertifikat: document.getElementById('ass-predikat-sertifikat').value.trim(),
-        catatanGuru: document.getElementById('ass-catatan-guru').value.trim()
-      };
-
-      if (IS_PREVIEW) {
-        const idx = previewAssessments.findIndex((a) => a.studentId === selectedAssessmentStudentId && a.schoolId === activeSchool.id);
-        if (idx > -1) previewAssessments[idx] = updated;
-        else previewAssessments.push({ ...updated, id: 'ass_' + Date.now() });
-      } else {
-        try {
-          const docId = `${activeSchool.id}_${selectedAssessmentStudentId}`;
-          await setDoc(doc(db, 'assessments', docId), updated, { merge: true });
-        } catch (err) {
-          showToast('Gagal menyimpan penilaian ke Firebase: ' + err.message);
-          return;
-        }
-      }
-
-      await loadSchoolData();
-      showSuccessPopup('Penilaian Capaian Pembelajaran & P5 berhasil disimpan.');
+      showSuccessPopup('Penilaian Capaian Pembelajaran & Kokurikuler berhasil disimpan.');
     };
 
     // Ekspor Penilaian Excel dengan Dropdown Data Validation (ExcelJS)
@@ -3587,18 +3861,26 @@ const firebaseConfig = {
       refreshPrintPreview(false);
     };
 
-    window.updateCertTemplateField = async function(field, value) {
+    window.updateCertTemplateField = function(field, value) {
       certTemplateConfig[field] = value;
       activeSchool.certTemplate = { ...certTemplateConfig };
       refreshPrintPreview(false);
     };
 
-    function renderSignatureBlockHtml(role, qrTargetId) {
+    function renderSignatureBlockHtml(role, qrTargetId, teacherObj = null) {
       const isKs = role === 'ks';
-      const mode = isKs ? (activeSchool.ksTtdMode || 'barcode') : (activeSchool.guruTtdMode || 'biasa');
-      const imgData = isKs ? activeSchool.ksTtdImage : activeSchool.guruTtdImage;
-      const personName = isKs ? (activeSchool.kepalaSekolah || 'Kepala Sekolah') : (activeSchool.guruKelas || 'Guru Kelas');
-      const nip = isKs ? (activeSchool.nipKs || '-') : (activeSchool.nipGuru || '-');
+      const mode = isKs
+        ? (activeSchool.ksTtdMode || 'barcode')
+        : (teacherObj?.ttdMode || activeSchool.guruTtdMode || 'biasa');
+      const imgData = isKs
+        ? activeSchool.ksTtdImage
+        : (teacherObj?.ttdImage ?? activeSchool.guruTtdImage);
+      const personName = isKs
+        ? (activeSchool.kepalaSekolah || 'Kepala Sekolah')
+        : (teacherObj?.nama || activeSchool.guruKelas || 'Guru Kelas');
+      const nip = isKs
+        ? (activeSchool.nipKs || '-')
+        : (teacherObj?.nip || activeSchool.nipGuru || '-');
 
       let visualHtml = `<div class="h-16"></div>`;
       if (mode === 'upload' && imgData) {
@@ -3636,6 +3918,7 @@ const firebaseConfig = {
         document.getElementById('rapor-cfg-curriculum').value = raporTemplateConfig.curriculumBadge || '';
 
         document.getElementById('cert-cfg-design').value = certTemplateConfig.design || 'classic-gold';
+        document.getElementById('cert-cfg-font').value = certTemplateConfig.fontStyle || 'royal-serif';
         document.getElementById('cert-cfg-title').value = certTemplateConfig.title;
         document.getElementById('cert-cfg-subtitle').value = certTemplateConfig.subtitle;
         document.getElementById('cert-cfg-opening').value = certTemplateConfig.opening;
@@ -3693,51 +3976,119 @@ const firebaseConfig = {
       const raporFontClass = raporTemplateConfig.fontFamily === 'serif' ? 'font-serif' : 'font-sans';
       const raporBodySizeClass = raporTemplateConfig.fontSize === 'large' ? 'text-[12px]' : 'text-[11px]';
 
+      const certFontSets = {
+        'royal-serif': {
+          title: 'cert-font-cinzel tracking-wider',
+          name: 'cert-font-playfair italic text-3xl',
+          body: 'font-serif'
+        },
+        'calligraphy-gold': {
+          title: 'cert-font-cinzel tracking-widest',
+          name: 'cert-font-script text-4xl tracking-normal font-normal',
+          body: 'cert-font-playfair'
+        },
+        'playful-paud': {
+          title: 'cert-font-fredoka tracking-wide',
+          name: 'cert-font-fredoka text-3xl',
+          body: 'cert-font-fredoka font-normal'
+        },
+        'modern-clean': {
+          title: 'cert-font-modern tracking-wide',
+          name: 'cert-font-modern text-2xl',
+          body: 'font-sans'
+        }
+      };
+      const activeCertFont = certFontSets[certTemplateConfig.fontStyle || 'royal-serif'] || certFontSets['royal-serif'];
+
+      const makeCornerFlourish = (strokeColor) => `
+        <svg class="absolute top-2.5 left-2.5 w-14 h-14 pointer-events-none" viewBox="0 0 64 64" fill="none">
+          <path d="M4 44 V14 Q4 4 14 4 H44" stroke="${strokeColor}" stroke-width="3" stroke-linecap="round"/>
+          <path d="M10 36 V16 Q10 10 16 10 H36" stroke="${strokeColor}" stroke-width="1.5" stroke-dasharray="3 3"/>
+          <circle cx="14" cy="14" r="3" fill="${strokeColor}"/>
+        </svg>
+        <svg class="absolute top-2.5 right-2.5 w-14 h-14 pointer-events-none" viewBox="0 0 64 64" fill="none" style="transform: scaleX(-1);">
+          <path d="M4 44 V14 Q4 4 14 4 H44" stroke="${strokeColor}" stroke-width="3" stroke-linecap="round"/>
+          <path d="M10 36 V16 Q10 10 16 10 H36" stroke="${strokeColor}" stroke-width="1.5" stroke-dasharray="3 3"/>
+          <circle cx="14" cy="14" r="3" fill="${strokeColor}"/>
+        </svg>
+        <svg class="absolute bottom-2.5 left-2.5 w-14 h-14 pointer-events-none" viewBox="0 0 64 64" fill="none" style="transform: scaleY(-1);">
+          <path d="M4 44 V14 Q4 4 14 4 H44" stroke="${strokeColor}" stroke-width="3" stroke-linecap="round"/>
+          <path d="M10 36 V16 Q10 10 16 10 H36" stroke="${strokeColor}" stroke-width="1.5" stroke-dasharray="3 3"/>
+          <circle cx="14" cy="14" r="3" fill="${strokeColor}"/>
+        </svg>
+        <svg class="absolute bottom-2.5 right-2.5 w-14 h-14 pointer-events-none" viewBox="0 0 64 64" fill="none" style="transform: scale(-1, -1);">
+          <path d="M4 44 V14 Q4 4 14 4 H44" stroke="${strokeColor}" stroke-width="3" stroke-linecap="round"/>
+          <path d="M10 36 V16 Q10 10 16 10 H36" stroke="${strokeColor}" stroke-width="1.5" stroke-dasharray="3 3"/>
+          <circle cx="14" cy="14" r="3" fill="${strokeColor}"/>
+        </svg>
+      `;
+
       const certDesignStyles = {
         'classic-gold': {
-          frame: 'border-8 border-double border-amber-500 rounded-2xl bg-gradient-to-b from-amber-50/60 via-white to-amber-50/60',
+          frame: 'relative border-[7px] border-double border-amber-500 rounded-2xl bg-gradient-to-b from-amber-50/80 via-white to-amber-50/80 shadow-inner',
+          decorHtml: makeCornerFlourish('#d97706'),
           schoolText: 'text-royal-900',
-          titleText: 'text-amber-600',
-          nameText: 'text-royal-900 decoration-amber-400',
-          badge: 'bg-amber-100 border-amber-300 text-amber-900',
-          ornament: '<div class="flex justify-center gap-1.5 text-amber-400 text-sm mt-1">✦ ✦ ✦</div>'
+          titleText: 'text-amber-700',
+          nameText: 'text-royal-950 decoration-amber-400',
+          badge: 'bg-gradient-to-r from-amber-100 via-yellow-100 to-amber-100 border-amber-400 text-amber-950 shadow-xs',
+          ornament: '<div class="flex items-center justify-center gap-2 text-amber-500 text-xs mt-1.5"><span class="w-14 h-[1.5px] bg-amber-400"></span><span>✦ ♛ ✦</span><span class="w-14 h-[1.5px] bg-amber-400"></span></div>',
+          sealHtml: `<div class="w-16 h-16 rounded-full bg-gradient-to-br from-amber-300 via-yellow-500 to-amber-600 p-1 shadow-md flex items-center justify-center"><div class="w-full h-full rounded-full border border-dashed border-white flex flex-col items-center justify-center text-[8px] font-extrabold text-royal-950 leading-tight"><span>PAUD</span><span>MERDEKA</span><span>★</span></div></div>`
         },
         'royal-blue': {
-          frame: 'border-[6px] border-royal-900 rounded-none ring-2 ring-amber-400 ring-offset-4 bg-gradient-to-br from-blue-50/70 via-white to-amber-50/50',
+          frame: 'relative border-[6px] border-royal-900 rounded-xl ring-2 ring-amber-400 ring-offset-4 bg-gradient-to-br from-blue-50/80 via-white to-amber-50/60',
+          decorHtml: makeCornerFlourish('#192a8f'),
           schoolText: 'text-royal-900',
           titleText: 'text-royal-900',
           nameText: 'text-royal-950 decoration-amber-500',
-          badge: 'bg-royal-900 border-amber-400 text-amber-300',
-          ornament: '<div class="w-28 h-1 mx-auto bg-gradient-to-r from-royal-900 via-amber-400 to-royal-900 rounded-full mt-2"></div>'
+          badge: 'bg-royal-900 border-amber-400 text-amber-300 shadow-xs',
+          ornament: '<div class="w-36 h-1 mx-auto bg-gradient-to-r from-royal-900 via-amber-400 to-royal-900 rounded-full mt-2"></div>',
+          sealHtml: `<div class="w-16 h-16 rounded-full bg-gradient-to-br from-royal-800 to-royal-950 border-2 border-amber-400 shadow-md flex flex-col items-center justify-center text-[8px] font-extrabold text-amber-300 leading-tight"><span>PENGHARGAAN</span><span>SEMESTER</span><span>★★★</span></div>`
         },
         'playful-kids': {
-          frame: 'border-[6px] border-dashed border-sky-400 rounded-3xl bg-gradient-to-b from-sky-50 via-yellow-50/40 to-pink-50/60',
+          frame: 'relative border-[6px] border-dashed border-sky-400 rounded-3xl bg-gradient-to-b from-sky-50 via-yellow-50/50 to-pink-50/70',
+          decorHtml: `<div class="absolute top-3 left-4 text-xl">🎈</div><div class="absolute top-3 right-4 text-xl">🌈</div><div class="absolute bottom-3 left-4 text-xl">🎨</div><div class="absolute bottom-3 right-4 text-xl">🧸</div>`,
           schoolText: 'text-sky-800',
           titleText: 'text-rose-600',
-          nameText: 'text-indigo-900 decoration-sky-400',
-          badge: 'bg-yellow-200 border-orange-300 text-orange-900',
-          ornament: '<div class="flex justify-center gap-2 text-base mt-1">⭐ 🌈 🎨 ⭐</div>'
+          nameText: 'text-indigo-950 decoration-sky-400',
+          badge: 'bg-gradient-to-r from-yellow-200 via-amber-200 to-yellow-200 border-orange-400 text-orange-950 shadow-xs',
+          ornament: '<div class="flex justify-center gap-2 text-base mt-1">⭐ 🌟 ✨ 🌟 ⭐</div>',
+          sealHtml: `<div class="w-16 h-16 rounded-full bg-gradient-to-tr from-rose-400 via-amber-300 to-sky-400 p-1 shadow-md flex items-center justify-center"><div class="w-full h-full rounded-full bg-white flex flex-col items-center justify-center text-[8px] font-extrabold text-rose-600 leading-tight"><span>ANAK</span><span>HEBAT</span><span>★</span></div></div>`
         },
         'emerald-islami': {
-          frame: 'border-8 border-double border-emerald-700 rounded-2xl bg-gradient-to-b from-emerald-50/60 via-white to-amber-50/40',
+          frame: 'relative border-[7px] border-double border-emerald-700 rounded-2xl bg-gradient-to-b from-emerald-50/70 via-white to-amber-50/50',
+          decorHtml: makeCornerFlourish('#047857'),
           schoolText: 'text-emerald-900',
           titleText: 'text-emerald-800',
           nameText: 'text-emerald-950 decoration-amber-500',
-          badge: 'bg-emerald-100 border-emerald-400 text-emerald-900',
-          ornament: '<div class="flex justify-center gap-2 text-emerald-600 text-sm mt-1">❖ ❖ ❖</div>'
+          badge: 'bg-emerald-100 border-emerald-500 text-emerald-950 shadow-xs',
+          ornament: '<div class="flex items-center justify-center gap-2 text-emerald-600 text-xs mt-1.5"><span class="w-12 h-[1.5px] bg-emerald-500"></span><span>❖ ❈ ❖</span><span class="w-12 h-[1.5px] bg-emerald-500"></span></div>',
+          sealHtml: `<div class="w-16 h-16 rounded-full bg-gradient-to-br from-emerald-600 to-emerald-800 border-2 border-amber-300 shadow-md flex flex-col items-center justify-center text-[8px] font-extrabold text-amber-200 leading-tight"><span>APRESIASI</span><span>PRESTASI</span><span>❖</span></div>`
         },
         'pastel-rainbow': {
-          frame: 'border-[6px] border-purple-300 rounded-3xl bg-gradient-to-tr from-rose-50/70 via-amber-50/50 to-sky-50/70',
+          frame: 'relative border-[6px] border-purple-300 rounded-3xl bg-gradient-to-tr from-rose-50/80 via-amber-50/50 to-sky-50/80',
+          decorHtml: makeCornerFlourish('#a855f7'),
           schoolText: 'text-purple-900',
           titleText: 'text-purple-700',
           nameText: 'text-slate-900 decoration-pink-400',
-          badge: 'bg-purple-100 border-purple-300 text-purple-900',
-          ornament: '<div class="flex justify-center gap-1.5 text-pink-400 text-sm mt-1">✿ ❀ ✿</div>'
+          badge: 'bg-gradient-to-r from-pink-100 via-purple-100 to-sky-100 border-purple-300 text-purple-950 shadow-xs',
+          ornament: '<div class="flex justify-center gap-2 text-pink-500 text-sm mt-1">✿ ❀ ❁ ❀ ✿</div>',
+          sealHtml: `<div class="w-16 h-16 rounded-full bg-gradient-to-br from-purple-400 to-pink-500 border-2 border-white shadow-md flex flex-col items-center justify-center text-[8px] font-extrabold text-white leading-tight"><span>BINTANG</span><span>KREATIF</span><span>✿</span></div>`
+        },
+        'modern-ribbon': {
+          frame: 'relative border-4 border-slate-800 rounded-xl bg-white overflow-hidden',
+          decorHtml: `<div class="absolute top-0 inset-x-0 h-3 bg-gradient-to-r from-royal-900 via-amber-400 to-royal-900"></div><div class="absolute bottom-0 inset-x-0 h-3 bg-gradient-to-r from-royal-900 via-amber-400 to-royal-900"></div>` + makeCornerFlourish('#1e293b'),
+          schoolText: 'text-slate-800',
+          titleText: 'text-royal-900',
+          nameText: 'text-slate-950 decoration-royal-900',
+          badge: 'bg-amber-400 border-slate-900 text-slate-950 shadow-xs',
+          ornament: '<div class="w-24 h-1 mx-auto bg-amber-400 rounded-full mt-2"></div>',
+          sealHtml: `<div class="w-16 h-16 rounded-full bg-slate-900 border-2 border-amber-400 shadow-md flex flex-col items-center justify-center text-[8px] font-extrabold text-amber-400 leading-tight"><span>SERTIFIKAT</span><span>RESMI</span><span>★</span></div>`
         }
       };
       const activeCertStyle = certDesignStyles[certTemplateConfig.design || 'classic-gold'] || certDesignStyles['classic-gold'];
 
       const singleId = document.getElementById('print-student-select').value || schoolStudentsCache[0].id;
+      const printTeacherFilter = document.getElementById('print-teacher-filter')?.value || 'all';
       const paperSize = document.getElementById('print-paper-select').value;
       const paperClass = paperSize === 'f4' ? 'paper-f4' : 'paper-a4';
 
@@ -3749,14 +4100,19 @@ const firebaseConfig = {
           : '@page { size: 210mm 297mm; margin: 0; }';
       }
 
-      const targetStudents = mode === 'all'
+      const filteredPool = printTeacherFilter === 'all'
         ? schoolStudentsCache
+        : schoolStudentsCache.filter((s) => (s.teacherId || 'default') === printTeacherFilter);
+
+      const targetStudents = mode === 'all'
+        ? filteredPool
         : schoolStudentsCache.filter((s) => s.id === singleId);
 
       const qrJobs = [];
 
       const allSheetsHtml = targetStudents.map((std, sIdx) => {
         const ass = getOrCreateAssessmentRecord(std.id);
+        const stdTeacher = resolveStudentTeacher(std);
         const footerTextLeft = `${escapeHtml(std.nama)} • NIS/NISN: ${escapeHtml(std.nisn || '-')} • ${escapeHtml(activeSchool.namaSekolah || 'PAUD/TK')}`;
 
         const watermarkHtml = activeSchool.watermarkBase64
@@ -3769,13 +4125,13 @@ const firebaseConfig = {
         const qrIdCertKs = `qr-cert-ks-${sIdx}-${Date.now()}`;
 
         const ksText = `SUDAH DI TANDATANGANI OLEH ${(activeSchool.kepalaSekolah || 'KEPALA SEKOLAH').toUpperCase()} - KEPALA ${String(activeSchool.namaSekolah || '').toUpperCase()}`;
-        const guruText = `SUDAH DI TANDATANGANI OLEH ${(activeSchool.guruKelas || 'GURU KELAS').toUpperCase()} - GURU KELAS ${String(activeSchool.namaSekolah || '').toUpperCase()}`;
+        const guruText = `SUDAH DI TANDATANGANI OLEH ${(stdTeacher.nama || 'GURU KELAS').toUpperCase()} - GURU KELAS ${String(activeSchool.namaSekolah || '').toUpperCase()}`;
 
         if ((activeSchool.ksTtdMode || 'barcode') === 'barcode') {
           qrJobs.push({ id: qrIdBioKs, text: ksText, size: 62 });
           qrJobs.push({ id: qrIdSignKs, text: ksText, size: 62 });
         }
-        if ((activeSchool.guruTtdMode || 'biasa') === 'barcode') {
+        if ((stdTeacher.ttdMode || 'biasa') === 'barcode') {
           qrJobs.push({ id: qrIdSignGuru, text: guruText, size: 62 });
         }
         qrJobs.push({ id: qrIdCertKs, text: ksText, size: 64 });
@@ -3784,7 +4140,7 @@ const firebaseConfig = {
           { label: 'A. Nilai Agama dan Budi Pekerti', status: ass.agama_status, narasi: ass.agama_narasi, usePhoto: ass.agama_usePhoto, photo: ass.agama_photo },
           { label: 'B. Jati Diri', status: ass.jatidiri_status, narasi: ass.jatidiri_narasi, usePhoto: ass.jatidiri_usePhoto, photo: ass.jatidiri_photo },
           { label: 'C. Dasar-dasar Literasi, Matematika, Sains, Teknologi, Rekayasa, dan Seni', status: ass.literasi_status, narasi: ass.literasi_narasi, usePhoto: ass.literasi_usePhoto, photo: ass.literasi_photo },
-          { label: 'D. Projek Penguatan Profil Pelajar Pancasila (P5)', status: ass.p5_status, narasi: ass.p5_narasi, usePhoto: ass.p5_usePhoto, photo: ass.p5_photo }
+          { label: 'D. Kegiatan Kokurikuler', status: ass.p5_status, narasi: ass.p5_narasi, usePhoto: ass.p5_usePhoto, photo: ass.p5_photo }
         ];
 
         return `
@@ -3872,13 +4228,13 @@ const firebaseConfig = {
             </div>
           </div>
 
-          <!-- HALAMAN 3: LAPORAN CAPAIAN PEMBELAJARAN (CP) & P5 -->
+          <!-- HALAMAN 3: LAPORAN CAPAIAN PEMBELAJARAN (CP) & KOKURIKULER -->
           <div class="report-sheet ${paperClass} ${raporFontClass}">
             ${watermarkHtml}
             <div class="sheet-content text-xs space-y-3.5">
               <div class="pb-2 flex items-center justify-between ${activeRaporStyle.headerLine}">
                 <div>
-                  <div contenteditable="true" class="font-extrabold text-sm uppercase outline-none ${activeRaporStyle.primaryText}">CAPAIAN PEMBELAJARAN & PROJEK P5</div>
+                  <div contenteditable="true" class="font-extrabold text-sm uppercase outline-none ${activeRaporStyle.primaryText}">CAPAIAN PEMBELAJARAN & KOKURIKULER</div>
                   <div class="text-[11px] text-slate-600">${escapeHtml(activeSchool.namaSekolah)} • Semester ${escapeHtml(activeSchool.semester || '1 (Ganjil)')} • TA ${escapeHtml(activeSchool.tahunPelajaran || '2025/2026')}</div>
                 </div>
                 <div class="text-right text-[11px]">
@@ -3973,7 +4329,7 @@ const firebaseConfig = {
                   <div class="text-center text-xs">
                     <div>${escapeHtml(activeSchool.tanggalRapor || '')}</div>
                     <div class="font-bold">Guru Kelas</div>
-                    ${renderSignatureBlockHtml('guru', qrIdSignGuru)}
+                    ${renderSignatureBlockHtml('guru', qrIdSignGuru, stdTeacher)}
                   </div>
                 </div>
 
@@ -3993,14 +4349,15 @@ const firebaseConfig = {
           </div>
 
           <!-- HALAMAN 5: SERTIFIKAT PERKEMBANGAN SEMESTER (TANPA FOOTER & DAPAT DIEDIT LANGSUNG) -->
-          <div class="report-sheet ${paperClass}">
+          <div class="report-sheet ${paperClass} ${activeCertFont.body}">
             <div class="sheet-content flex flex-col justify-between text-center p-8 ${activeCertStyle.frame}">
-              <div class="space-y-2 mt-2">
+              ${activeCertStyle.decorHtml || ''}
+              <div class="space-y-2 mt-2 relative z-10">
                 <div class="w-16 h-16 mx-auto rounded-2xl overflow-hidden flex items-center justify-center bg-white shadow-xs border border-slate-200">
                   ${activeSchool.logoBase64 ? `<img src="${activeSchool.logoBase64}" class="w-full h-full object-contain" />` : `<span class="font-extrabold text-[10px] text-royal-900">LOGO</span>`}
                 </div>
                 <div class="font-display font-extrabold text-sm uppercase tracking-wider ${activeCertStyle.schoolText}">${escapeHtml(activeSchool.namaSekolah)}</div>
-                <h1 contenteditable="true" class="font-display text-2xl font-extrabold uppercase tracking-wide pt-2 outline-none ${activeCertStyle.titleText}">
+                <h1 contenteditable="true" class="text-2xl font-extrabold uppercase pt-2 outline-none ${activeCertFont.title} ${activeCertStyle.titleText}">
                   ${escapeHtml(certTemplateConfig.title)}
                 </h1>
                 <div contenteditable="true" class="text-xs font-mono text-slate-600 outline-none">
@@ -4009,26 +4366,26 @@ const firebaseConfig = {
                 ${activeCertStyle.ornament}
               </div>
 
-              <div class="my-4 space-y-3">
+              <div class="my-4 space-y-3 relative z-10">
                 <p contenteditable="true" class="text-xs text-slate-700 outline-none">${escapeHtml(certTemplateConfig.opening)}</p>
-                <div contenteditable="true" class="font-display text-2xl font-extrabold underline decoration-2 underline-offset-8 py-1 outline-none ${activeCertStyle.nameText}">
+                <div contenteditable="true" class="font-bold underline decoration-2 underline-offset-8 py-1.5 outline-none ${activeCertFont.name} ${activeCertStyle.nameText}">
                   ${escapeHtml(std.nama)}
                 </div>
                 <div class="text-xs font-semibold text-slate-600">
-                  NIS/NISN: ${escapeHtml(std.nisn || '-')} • ${escapeHtml(activeSchool.kelompok || 'Kelompok B')} • Semester ${escapeHtml(activeSchool.semester || '1 (Ganjil)')} TA ${escapeHtml(activeSchool.tahunPelajaran || '2025/2026')}
+                  NIS/NISN: ${escapeHtml(std.nisn || '-')} • ${escapeHtml(stdTeacher.kelompok || activeSchool.kelompok || 'Kelompok B')} • Semester ${escapeHtml(activeSchool.semester || '1 (Ganjil)')} TA ${escapeHtml(activeSchool.tahunPelajaran || '2025/2026')}
                 </div>
                 <p contenteditable="true" class="max-w-lg mx-auto text-xs leading-relaxed text-slate-700 pt-2 outline-none">
                   ${escapeHtml(certTemplateConfig.body)}
                 </p>
                 <div class="pt-2">
-                  <span contenteditable="true" class="inline-block px-5 py-2 rounded-full border text-xs font-extrabold tracking-wide outline-none ${activeCertStyle.badge}">
+                  <span contenteditable="true" class="inline-block px-6 py-2 rounded-full border text-xs font-extrabold tracking-wide outline-none ${activeCertStyle.badge}">
                     ★ ${escapeHtml(ass.predikatSertifikat || 'Bintang Ceria & Kreatif')} ★
                   </span>
                 </div>
               </div>
 
-              <div class="flex justify-end px-6 mb-2">
-                <div class="text-center text-xs w-60">
+              <div class="flex items-center justify-center mb-2 relative z-10">
+                <div class="text-center text-xs w-72 mx-auto">
                   <div>${escapeHtml(activeSchool.tanggalRapor || '')}</div>
                   <div class="font-bold">Kepala ${escapeHtml(activeSchool.namaSekolah)}</div>
                   <div id="${qrIdCertKs}" class="qr-box h-16 flex items-center justify-center my-1.5"></div>
