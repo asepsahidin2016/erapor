@@ -2954,7 +2954,7 @@ const firebaseConfig = {
             <div class="flex items-start gap-3">
               <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleSingleStudentSelection('${std.id}', this.checked)" class="mt-1 w-4 h-4 rounded border-slate-300 text-royal-900 cursor-pointer" />
               <div class="w-12 h-14 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-[10px] font-bold text-slate-400 overflow-hidden shrink-0">
-                ${std.fotoBase64 ? `<img src="${std.fotoBase64}" class="w-full h-full object-cover" />` : '3x4'}
+                ${std.fotoBase64 ? `<img src="${std.fotoBase64}" class="w-full h-full object-contain" />` : '3x4'}
               </div>
               <div class="min-w-0 flex-1">
                 <h4 class="font-display font-extrabold text-sm text-slate-900 dark:text-white truncate">${escapeHtml(std.nama)}</h4>
@@ -3107,7 +3107,7 @@ const firebaseConfig = {
           document.getElementById('std-alamat').value = std.alamat || '';
           if (std.fotoBase64) {
             tempSingleStudentPhoto = std.fotoBase64;
-            document.getElementById('modal-student-photo-preview').innerHTML = `<img src="${std.fotoBase64}" class="w-full h-full object-cover" />`;
+            document.getElementById('modal-student-photo-preview').innerHTML = `<img src="${std.fotoBase64}" class="w-full h-full object-contain" />`;
           }
         }
       } else {
@@ -3128,7 +3128,7 @@ const firebaseConfig = {
       const file = e.target.files[0];
       if (!file) return;
       tempSingleStudentPhoto = await compressImageFile(file, 320, 0.8);
-      document.getElementById('modal-student-photo-preview').innerHTML = `<img src="${tempSingleStudentPhoto}" class="w-full h-full object-cover" />`;
+      document.getElementById('modal-student-photo-preview').innerHTML = `<img src="${tempSingleStudentPhoto}" class="w-full h-full object-contain" />`;
     };
 
     document.getElementById('student-form').addEventListener('submit', async (e) => {
@@ -3435,7 +3435,7 @@ const firebaseConfig = {
       const ass = getOrCreateAssessmentRecord(std.id);
 
       if (std.fotoBase64) {
-        avatarEl.innerHTML = `<img src="${std.fotoBase64}" class="w-full h-full object-cover" />`;
+        avatarEl.innerHTML = `<img src="${std.fotoBase64}" class="w-full h-full object-contain bg-white" />`;
       } else {
         avatarEl.textContent = (std.panggilan || std.nama || 'ANAK').slice(0, 6).toUpperCase();
       }
@@ -3491,7 +3491,7 @@ const firebaseConfig = {
 
               <div id="ass-${sec.key}-photo-box" class="${usePhoto ? '' : 'hidden'} p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-dashed border-slate-300 dark:border-slate-700 flex flex-col sm:flex-row items-center gap-4">
                 <div id="ass-${sec.key}-photo-preview" class="w-28 h-20 rounded-xl bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-[10px] font-bold text-slate-500 overflow-hidden shrink-0">
-                  ${photoData ? `<img src="${photoData}" class="w-full h-full object-cover" />` : 'FOTO KEGIATAN'}
+                  ${photoData ? `<img src="${photoData}" class="w-full h-full object-contain" />` : 'FOTO KEGIATAN'}
                 </div>
                 <div class="flex-1">
                   <label class="block text-xs font-bold mb-1">Upload Foto Dokumentasi (${sec.badge})</label>
@@ -3583,7 +3583,7 @@ const firebaseConfig = {
       ass[`${key}_photo`] = dataUrl;
       ass[`${key}_usePhoto`] = true;
       upsertAssessmentInMemory(ass);
-      document.getElementById(`ass-${key}-photo-preview`).innerHTML = `<img src="${dataUrl}" class="w-full h-full object-cover" />`;
+      document.getElementById(`ass-${key}-photo-preview`).innerHTML = `<img src="${dataUrl}" class="w-full h-full object-contain" />`;
       showToast('Foto kegiatan berhasil dimuat.');
     };
 
@@ -4211,9 +4211,14 @@ const firebaseConfig = {
 
               <div class="grid grid-cols-2 gap-6 items-end pt-8">
                 <div class="flex justify-center">
-                  <div class="w-28 h-36 border border-slate-400 flex items-center justify-center text-[10px] text-slate-400 overflow-hidden bg-slate-50">
-                    ${std.fotoBase64 ? `<img src="${std.fotoBase64}" class="w-full h-full object-cover" />` : 'Pas Foto 3x4'}
-                  </div>
+                  ${std.fotoBase64
+                    ? `<div class="w-28 h-36 flex items-center justify-center overflow-hidden">
+                         <img src="${std.fotoBase64}" class="w-full h-full object-contain" />
+                       </div>`
+                    : `<div class="w-28 h-36 border border-slate-400 flex items-center justify-center text-[10px] text-slate-400 overflow-hidden bg-slate-50">
+                         Pas Foto 3x4
+                       </div>`
+                  }
                 </div>
                 <div class="text-center">
                   <div>${escapeHtml(activeSchool.tanggalRapor || '')}</div>
@@ -4255,7 +4260,7 @@ const firebaseConfig = {
                     </p>
                     ${b.usePhoto && b.photo ? `
                       <div class="col-span-1">
-                        <img src="${b.photo}" class="w-full h-24 object-cover rounded-lg border border-slate-300" />
+                        <img src="${b.photo}" class="w-full max-h-28 object-contain rounded-lg" />
                       </div>
                     ` : ''}
                   </div>
