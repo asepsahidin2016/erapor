@@ -1302,6 +1302,13 @@ const firebaseConfig = {
                       <option value="all">Semua Guru</option>
                     </select>
                   </div>
+
+                  <!-- Pencarian Live Cepat Nama Peserta Didik -->
+                  <div class="relative w-full sm:w-64">
+                    <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    <input type="text" id="students-search-input" oninput="onStudentsSearchInput(this.value)" placeholder="Cari nama lengkap / panggilan / NISN..." class="w-full pl-8 pr-8 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-semibold text-slate-800 dark:text-white outline-none focus:ring-2 focus:ring-royal-900" />
+                    <button type="button" id="students-search-clear-btn" onclick="clearStudentsSearch()" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-600 text-xs font-extrabold px-1" title="Bersihkan pencarian">✕</button>
+                  </div>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
@@ -2640,6 +2647,7 @@ const firebaseConfig = {
       (activeSchool?.teachers || []).forEach((t) => {
         list.push({ ...t, isDefault: false });
       });
+      list.sort((a, b) => String(a.nama || '').localeCompare(String(b.nama || ''), 'id', { sensitivity: 'base' }));
       return list;
     }
 
@@ -2662,7 +2670,9 @@ const firebaseConfig = {
     function renderSchoolTeachersList() {
       const listEl = document.getElementById('school-teachers-list');
       if (!listEl) return;
-      const teachers = activeSchool?.teachers || [];
+      const teachers = [...(activeSchool?.teachers || [])].sort((a, b) =>
+        String(a.nama || '').localeCompare(String(b.nama || ''), 'id', { sensitivity: 'base' })
+      );
 
       if (teachers.length === 0) {
         listEl.innerHTML = `<div class="col-span-full text-xs text-slate-500 dark:text-slate-400 bg-white/70 dark:bg-slate-900/60 p-3.5 rounded-xl border border-dashed border-slate-300 dark:border-slate-700">Belum ada guru kelas tambahan. Klik <strong>Tambah Guru Kelas</strong> jika sekolah memiliki lebih dari 1 guru.</div>`;
@@ -2872,6 +2882,9 @@ const firebaseConfig = {
         }
       }
 
+      // Urutkan nama peserta didik otomatis sesuai abjad A - Z
+      schoolStudentsCache.sort((a, b) => String(a.nama || '').localeCompare(String(b.nama || ''), 'id', { sensitivity: 'base' }));
+
       document.getElementById('stat-total-students').textContent = schoolStudentsCache.length;
       document.getElementById('stat-assessed-students').textContent = schoolAssessmentsCache.length;
 
@@ -2927,17 +2940,47 @@ const firebaseConfig = {
     // =========================================================================
     // MANAJEMEN PESERTA DIDIK (CRUD, EKSPOR/IMPOR EXCEL, UPLOAD FOTO MASSAL)
     // =========================================================================
+    window.onStudentsSearchInput = function(val) {
+      const clearBtn = document.getElementById('students-search-clear-btn');
+      if (clearBtn) clearBtn.classList.toggle('hidden', !String(val || '').trim());
+      renderStudentsGrid();
+    };
+
+    window.clearStudentsSearch = function() {
+      const input = document.getElementById('students-search-input');
+      if (input) {
+        input.value = '';
+        input.focus();
+      }
+      const clearBtn = document.getElementById('students-search-clear-btn');
+      if (clearBtn) clearBtn.classList.add('hidden');
+      renderStudentsGrid();
+    };
+
     function renderStudentsGrid() {
       const grid = document.getElementById('students-grid');
       const teacherFilter = document.getElementById('students-teacher-filter')?.value || 'all';
-      const filteredStudents = teacherFilter === 'all'
+      const searchQuery = String(document.getElementById('students-search-input')?.value || '').trim().toLowerCase();
+
+      const filteredByTeacher = teacherFilter === 'all'
         ? schoolStudentsCache
         : schoolStudentsCache.filter((s) => (s.teacherId || 'default') === teacherFilter);
+
+      const filteredStudents = searchQuery
+        ? filteredByTeacher.filter((s) => {
+            const nama = String(s.nama || '').toLowerCase();
+            const panggilan = String(s.panggilan || '').toLowerCase();
+            const nisn = String(s.nisn || '').toLowerCase();
+            return nama.includes(searchQuery) || panggilan.includes(searchQuery) || nisn.includes(searchQuery);
+          })
+        : filteredByTeacher;
 
       updateBulkSelectionUI();
 
       if (filteredStudents.length === 0) {
-        grid.innerHTML = `<div class="col-span-full bg-white dark:bg-slate-900 p-10 rounded-3xl border border-dashed border-slate-300 dark:border-slate-700 text-center text-xs text-slate-500">Belum ada data peserta didik pada kelompok ini. Klik <strong>Tambah Murid</strong> atau gunakan <strong>Impor Excel</strong>.</div>`;
+        grid.innerHTML = searchQuery
+          ? `<div class="col-span-full bg-white dark:bg-slate-900 p-10 rounded-3xl border border-dashed border-slate-300 dark:border-slate-700 text-center text-xs text-slate-500">Peserta didik dengan kata kunci <strong>"${escapeHtml(searchQuery)}"</strong> tidak ditemukan.</div>`
+          : `<div class="col-span-full bg-white dark:bg-slate-900 p-10 rounded-3xl border border-dashed border-slate-300 dark:border-slate-700 text-center text-xs text-slate-500">Belum ada data peserta didik pada kelompok ini. Klik <strong>Tambah Murid</strong> atau gunakan <strong>Impor Excel</strong>.</div>`;
         return;
       }
 
@@ -3592,6 +3635,176 @@ const firebaseConfig = {
       ass[`${key}_photo`] = '';
       upsertAssessmentInMemory(ass);
       renderAssessmentWorkspace();
+    };
+
+    function upsertAssessmentInMemory(updated) {
+      const idx = schoolAssessmentsCache.findIndex((a) => a.studentId === updated.studentId);
+      if (idx > -1) schoolAssessmentsCache[idx] = { ...schoolAssessmentsCache[idx], ...updated };
+      else schoolAssessmentsCache.push(updated);
+
+      if (IS_PREVIEW) {
+        const pIdx = previewAssessments.findIndex((a) => a.studentId === updated.studentId && a.schoolId === activeSchool.id);
+        if (pIdx > -1) previewAssessments[pIdx] = { ...previewAssessments[pIdx], ...updated };
+        else previewAssessments.push({ ...updated, id: 'ass_' + Date.now() + '_' + updated.studentId });
+      }
+    }
+
+    window.autoFillReflection = function() {
+      if (!selectedAssessmentStudentId) return;
+      const std = schoolStudentsCache.find((s) => s.id === selectedAssessmentStudentId);
+      const lengthMode = document.getElementById('bulk-narasi-length')?.value || 'sedang';
+      const el = document.getElementById('ass-catatan-guru');
+      if (el) el.value = buildReflectionText(std, lengthMode);
+    };
+
+    window.saveFullAssessment = async function() {
+      if (!selectedAssessmentStudentId) {
+        showToast('Pilih peserta didik terlebih dahulu.');
+        return;
+      }
+      const base = getOrCreateAssessmentRecord(selectedAssessmentStudentId);
+      const updated = {
+        ...base,
+        schoolId: activeSchool.id,
+        studentId: selectedAssessmentStudentId,
+        agama_status: document.getElementById('ass-agama-status')?.value || base.agama_status,
+        agama_narasi: document.getElementById('ass-agama-narasi')?.value ?? base.agama_narasi,
+        agama_usePhoto: document.getElementById('ass-agama-usephoto')?.value === 'true',
+        jatidiri_status: document.getElementById('ass-jatidiri-status')?.value || base.jatidiri_status,
+        jatidiri_narasi: document.getElementById('ass-jatidiri-narasi')?.value ?? base.jatidiri_narasi,
+        jatidiri_usePhoto: document.getElementById('ass-jatidiri-usephoto')?.value === 'true',
+        literasi_status: document.getElementById('ass-literasi-status')?.value || base.literasi_status,
+        literasi_narasi: document.getElementById('ass-literasi-narasi')?.value ?? base.literasi_narasi,
+        literasi_usePhoto: document.getElementById('ass-literasi-usephoto')?.value === 'true',
+        p5_status: document.getElementById('ass-p5-status')?.value || base.p5_status,
+        p5_narasi: document.getElementById('ass-p5-narasi')?.value ?? base.p5_narasi,
+        p5_usePhoto: document.getElementById('ass-p5-usephoto')?.value === 'true',
+        tinggi: document.getElementById('ass-tinggi')?.value.trim() ?? base.tinggi,
+        berat: document.getElementById('ass-berat')?.value.trim() ?? base.berat,
+        lingkarKepala: document.getElementById('ass-lk')?.value.trim() ?? base.lingkarKepala,
+        mata: document.getElementById('ass-mata')?.value.trim() ?? base.mata,
+        telinga: document.getElementById('ass-telinga')?.value.trim() ?? base.telinga,
+        gigi: document.getElementById('ass-gigi')?.value.trim() ?? base.gigi,
+        sakit: document.getElementById('ass-sakit')?.value ?? base.sakit,
+        izin: document.getElementById('ass-izin')?.value ?? base.izin,
+        alpha: document.getElementById('ass-alpha')?.value ?? base.alpha,
+        predikatSertifikat: document.getElementById('ass-predikat-sertifikat')?.value.trim() || base.predikatSertifikat,
+        catatanGuru: document.getElementById('ass-catatan-guru')?.value ?? base.catatanGuru
+      };
+
+      if (IS_PREVIEW) {
+        upsertAssessmentInMemory(updated);
+      } else {
+        try {
+          await setDoc(doc(db, 'assessments', `${activeSchool.id}_${selectedAssessmentStudentId}`), updated, { merge: true });
+          upsertAssessmentInMemory(updated);
+        } catch (err) {
+          showToast('Gagal menyimpan penilaian: ' + err.message);
+          return;
+        }
+      }
+
+      document.getElementById('stat-assessed-students').textContent = schoolAssessmentsCache.length;
+      showSuccessPopup('Penilaian Capaian Pembelajaran & Kokurikuler berhasil disimpan.');
+    };
+
+    window.toggleQuickBatchStatusPanel = function() {
+      const panel = document.getElementById('quick-batch-status-panel');
+      if (!panel) return;
+      const isHidden = panel.classList.toggle('hidden');
+      if (!isHidden) {
+        renderBatchStatusChecklist();
+      }
+      lucide.createIcons();
+    };
+
+    function renderBatchStatusChecklist() {
+      const container = document.getElementById('batch-students-checklist');
+      const totalEl = document.getElementById('batch-total-count');
+      const checkedAllCb = document.getElementById('batch-check-all-students');
+      if (!container) return;
+
+      const teacherFilter = document.getElementById('assessment-teacher-filter')?.value || 'all';
+      const list = (teacherFilter === 'all'
+        ? schoolStudentsCache
+        : schoolStudentsCache.filter((s) => (s.teacherId || 'default') === teacherFilter)
+      );
+
+      if (totalEl) totalEl.textContent = list.length;
+
+      if (list.length === 0) {
+        container.innerHTML = `<div class="col-span-full text-xs text-slate-500 p-3 text-center">Belum ada peserta didik pada kelompok ini.</div>`;
+        updateBatchCheckedCount();
+        return;
+      }
+
+      const defaultChecked = checkedAllCb ? checkedAllCb.checked : true;
+      container.innerHTML = list.map((std) => `
+        <label class="flex items-center gap-2 p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold cursor-pointer select-none hover:border-sky-400 transition">
+          <input type="checkbox" class="batch-status-student-cb w-4 h-4 rounded border-slate-300 text-royal-900 cursor-pointer" value="${std.id}" ${defaultChecked ? 'checked' : ''} onchange="updateBatchCheckedCount()" />
+          <span class="truncate">${escapeHtml(std.nama)}</span>
+        </label>
+      `).join('');
+      updateBatchCheckedCount();
+    }
+
+    window.toggleAllBatchStatusCheckboxes = function(checked) {
+      document.querySelectorAll('.batch-status-student-cb').forEach((cb) => {
+        cb.checked = checked;
+      });
+      updateBatchCheckedCount();
+    };
+
+    window.updateBatchCheckedCount = function() {
+      const all = document.querySelectorAll('.batch-status-student-cb');
+      const checked = document.querySelectorAll('.batch-status-student-cb:checked');
+      const countEl = document.getElementById('batch-checked-count');
+      const checkedAllCb = document.getElementById('batch-check-all-students');
+      if (countEl) countEl.textContent = checked.length;
+      if (checkedAllCb && all.length > 0) {
+        checkedAllCb.checked = checked.length === all.length;
+      }
+    };
+
+    window.applyBatchStatusToCheckedStudents = async function() {
+      const checkedBoxes = Array.from(document.querySelectorAll('.batch-status-student-cb:checked'));
+      if (checkedBoxes.length === 0) {
+        showToast('Ceklis minimal 1 peserta didik terlebih dahulu.');
+        return;
+      }
+
+      const aspect = document.getElementById('batch-status-aspect')?.value || 'all';
+      const statusValue = document.getElementById('batch-status-value')?.value || 'Berkembang Sesuai Harapan';
+      const aspectKeys = aspect === 'all' ? ['agama', 'jatidiri', 'literasi', 'p5'] : [aspect];
+
+      try {
+        for (const cb of checkedBoxes) {
+          const studentId = cb.value;
+          const base = getOrCreateAssessmentRecord(studentId);
+          const updated = {
+            ...base,
+            schoolId: activeSchool.id,
+            studentId
+          };
+          aspectKeys.forEach((k) => {
+            updated[`${k}_status`] = statusValue;
+          });
+
+          if (IS_PREVIEW) {
+            upsertAssessmentInMemory(updated);
+          } else {
+            await setDoc(doc(db, 'assessments', `${activeSchool.id}_${studentId}`), updated, { merge: true });
+            upsertAssessmentInMemory(updated);
+          }
+        }
+      } catch (err) {
+        showToast('Gagal menerapkan status capaian: ' + err.message);
+        return;
+      }
+
+      await loadSchoolData();
+      renderAssessmentWorkspace();
+      showSuccessPopup(`Status capaian "${statusValue}" berhasil diterapkan ke ${checkedBoxes.length} anak.`);
     };
 
     window.generateCpNarasi = function(key) {
