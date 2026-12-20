@@ -314,6 +314,13 @@
       .sheet-content {
         width: 100% !important;
         flex: 1 1 auto !important;
+        display: flex !important;
+        flex-direction: column !important;
+      }
+      .sheet-content > .full-page-frame {
+        flex: 1 1 auto !important;
+        height: 100% !important;
+        min-height: 0 !important;
       }
       .sheet-footer {
         flex: 0 0 auto !important;
@@ -4538,7 +4545,7 @@ const firebaseConfig = {
 
         if (docType === 'rapor') {
           allHtml += buildSheet(`
-            <div style="text-align:center; padding:26px 24px; ${rt.borderOuter} min-height:245mm; display:flex; flex-direction:column; justify-content:space-between;">
+            <div class="full-page-frame" style="text-align:center; padding:26px 24px; ${rt.borderOuter} min-height:245mm; height:100%; display:flex; flex-direction:column; justify-content:space-between;">
               <div>
                 ${schoolLogoHtml}
                 <div style="margin-top:14px; font-size:11px; font-weight:800; letter-spacing:2px; color:${rt.primary}; text-transform:uppercase;">
@@ -4819,7 +4826,7 @@ const firebaseConfig = {
             : ct.outerBg;
 
           allHtml += buildSheet(`
-            <div style="${customBgStyle} min-height:245mm; padding:26px 28px; text-align:center; display:flex; flex-direction:column; justify-content:space-between; position:relative; box-sizing:border-box;">
+            <div class="full-page-frame" style="${customBgStyle} min-height:245mm; height:100%; padding:26px 28px; text-align:center; display:flex; flex-direction:column; justify-content:space-between; position:relative; box-sizing:border-box;">
               <div style="background:rgba(255,255,255,${dKey === 'custom-upload' && certTemplateConfig.customBg ? '0.68' : '0'}); border-radius:16px; padding:12px 16px;">
                 ${dKey === 'custom-upload' && certTemplateConfig.customBg ? '' : ct.decorTop}
                 ${schoolLogoHtml}
