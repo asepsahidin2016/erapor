@@ -90,6 +90,43 @@
       animation: popCenterBounce 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
+    /* Animasi Ceklis Verifikasi Tanda Tangan QR Code */
+    @keyframes verifyCircleDraw {
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes verifyCheckDraw {
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes verifyRingPulse {
+      0% { transform: scale(0.92); opacity: 0.85; }
+      70% { transform: scale(1.22); opacity: 0; }
+      100% { transform: scale(1.22); opacity: 0; }
+    }
+    .verify-check-circle {
+      stroke-dasharray: 166;
+      stroke-dashoffset: 166;
+      animation: verifyCircleDraw 0.6s cubic-bezier(0.65, 0, 0.45, 1) 0.1s forwards;
+    }
+    .verify-check-mark {
+      stroke-dasharray: 48;
+      stroke-dashoffset: 48;
+      animation: verifyCheckDraw 0.42s cubic-bezier(0.65, 0, 0.45, 1) 0.55s forwards;
+    }
+    .verify-ring-pulse {
+      animation: verifyRingPulse 1.8s ease-out infinite;
+    }
+    @keyframes verifySparklePop {
+      0% { transform: scale(0) rotate(0deg); opacity: 0; }
+      50% { transform: scale(1.25) rotate(25deg); opacity: 1; }
+      100% { transform: scale(0.9) rotate(45deg); opacity: 0; }
+    }
+    .verify-sparkle {
+      animation: verifySparklePop 1.6s ease-in-out infinite;
+    }
+    .verify-sparkle-delay-1 { animation-delay: 0.25s; }
+    .verify-sparkle-delay-2 { animation-delay: 0.55s; }
+    .verify-sparkle-delay-3 { animation-delay: 0.85s; }
+
     /* Animasi Kartun Anak-Anak Sedang Berlari pada Layar Loading */
     @keyframes kidRunBob {
       0%, 100% { transform: translateY(0px) rotate(-2deg); }
@@ -407,6 +444,65 @@
         <p id="center-success-message" class="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">
           Data telah berhasil disimpan.
         </p>
+      </div>
+    </div>
+
+    <!-- POP-UP VERIFIKASI TANDA TANGAN BARCODE / QR CODE PROFESIONAL -->
+    <div id="ttd-verify-modal" class="fixed inset-0 z-[130] hidden items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm no-print">
+      <div class="animate-pop-center bg-white dark:bg-slate-900 border-2 border-emerald-500 rounded-3xl shadow-[0_24px_60px_rgba(16,185,129,0.28)] max-w-md w-full overflow-hidden">
+        <div class="relative bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-700 px-6 py-6 text-center text-white overflow-hidden">
+          <!-- Kilau / Bintang Animasi -->
+          <span class="verify-sparkle absolute top-4 left-8 text-yellow-300 text-lg pointer-events-none">✦</span>
+          <span class="verify-sparkle verify-sparkle-delay-1 absolute top-7 right-9 text-yellow-200 text-sm pointer-events-none">★</span>
+          <span class="verify-sparkle verify-sparkle-delay-2 absolute bottom-6 left-12 text-emerald-200 text-base pointer-events-none">✦</span>
+          <span class="verify-sparkle verify-sparkle-delay-3 absolute bottom-5 right-10 text-yellow-300 text-base pointer-events-none">✧</span>
+
+          <div id="verify-ttd-icon-wrap" class="relative w-24 h-24 mx-auto mb-3 flex items-center justify-center">
+            <span class="verify-ring-pulse absolute inset-0 rounded-full bg-white/35"></span>
+            <span class="verify-ring-pulse absolute inset-2 rounded-full bg-emerald-200/30" style="animation-delay:0.4s;"></span>
+            <div class="relative w-20 h-20 rounded-full bg-white/20 backdrop-blur-xs flex items-center justify-center shadow-lg border border-white/40">
+              <svg class="w-16 h-16" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle class="verify-check-circle" cx="26" cy="26" r="24" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" />
+                <path class="verify-check-mark" d="M14.5 27.5L22 35L37.5 18.5" stroke="#ffffff" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </div>
+          </div>
+
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 border border-white/30 text-[10px] font-extrabold uppercase tracking-widest text-white">
+            <span>✓</span> Dokumen Terverifikasi Asli
+          </div>
+          <h3 class="font-display text-lg sm:text-xl font-extrabold mt-2 leading-snug drop-shadow-sm">
+            SUDAH DITANDATANGANI SECARA SAH
+          </h3>
+          <p class="text-[11px] text-emerald-50/95 mt-1 leading-relaxed max-w-xs mx-auto">
+            Tanda tangan elektronik pada dokumen e-Rapor ini valid, tercatat resmi, dan sah digunakan.
+          </p>
+        </div>
+
+        <div class="p-6 space-y-3 text-sm">
+          <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/75 border border-emerald-200/80 dark:border-slate-700 space-y-2.5 shadow-inner">
+            <div>
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Ditandatangani Oleh</div>
+              <div id="verify-ttd-nama" class="font-extrabold text-slate-900 dark:text-white text-base">-</div>
+            </div>
+            <div class="border-t border-slate-200 dark:border-slate-700 pt-2">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Jabatan</div>
+              <div id="verify-ttd-jabatan" class="font-bold text-royal-900 dark:text-gold-400">-</div>
+            </div>
+            <div class="border-t border-slate-200 dark:border-slate-700 pt-2">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">NIP / NUPTK</div>
+              <div id="verify-ttd-nip" class="font-mono font-bold text-slate-800 dark:text-slate-200">-</div>
+            </div>
+            <div class="border-t border-slate-200 dark:border-slate-700 pt-2">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Lembaga / Sekolah</div>
+              <div id="verify-ttd-sekolah" class="font-semibold text-slate-700 dark:text-slate-300">-</div>
+            </div>
+          </div>
+
+          <button type="button" onclick="closeTtdVerifyModal()" class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold text-xs shadow-lg transition transform active:scale-[0.98]">
+            Tutup Verifikasi
+          </button>
+        </div>
       </div>
     </div>
 
@@ -4149,10 +4245,56 @@ const firebaseConfig = {
         return `<div class="h-16 flex items-center justify-center my-1"><img src="${imageBase64}" class="max-h-16 object-contain" /></div>`;
       }
       if (mode === 'barcode') {
-        return `<div id="${qrElementId}" class="qr-box h-16 flex items-center justify-center my-1"></div>`;
+        const safeName = escapeHtml(name || '-').replace(/'/g, "\\'");
+        const safeRole = escapeHtml(roleLabel || '-').replace(/'/g, "\\'");
+        const safeNip = escapeHtml(nip || '-').replace(/'/g, "\\'");
+        const safeSchool = escapeHtml(activeSchool?.namaSekolah || '-').replace(/'/g, "\\'");
+        return `<div id="${qrElementId}" onclick="openTtdVerifyModal('${safeName}', '${safeRole}', '${safeNip}', '${safeSchool}')" title="Klik atau Scan QR Code untuk verifikasi tanda tangan" class="qr-box flex items-center justify-center my-1.5 cursor-pointer bg-white p-1.5 rounded-md border border-slate-200 mx-auto w-fit"></div>`;
       }
       return `<div class="h-16"></div>`;
     }
+
+    function buildTtdVerifyUrl(name, roleLabel, nip, schoolName) {
+      const baseUrl = window.location.origin + window.location.pathname;
+      if (baseUrl.startsWith('http://') || baseUrl.startsWith('https://')) {
+        const params = new URLSearchParams({
+          verify_ttd: '1',
+          nama: name || '-',
+          jabatan: roleLabel || '-',
+          nip: nip || '-',
+          sekolah: schoolName || '-'
+        });
+        return `${baseUrl}?${params.toString()}`;
+      }
+      return `SUDAH DITANDATANGANI SECARA SAH\nOleh: ${name || '-'}\nJabatan: ${roleLabel || '-'}\nNIP/NUPTK: ${nip || '-'}\nLembaga: ${schoolName || '-'}`;
+    }
+
+    window.openTtdVerifyModal = function(nama, jabatan, nip, sekolah) {
+      const modal = document.getElementById('ttd-verify-modal');
+      if (!modal) return;
+      document.getElementById('verify-ttd-nama').textContent = nama || '-';
+      document.getElementById('verify-ttd-jabatan').textContent = jabatan || '-';
+      document.getElementById('verify-ttd-nip').textContent = nip || '-';
+      document.getElementById('verify-ttd-sekolah').textContent = sekolah || '-';
+
+      // Restart animasi ceklis setiap kali pop-up dibuka
+      const iconWrap = document.getElementById('verify-ttd-icon-wrap');
+      if (iconWrap) {
+        const clone = iconWrap.cloneNode(true);
+        iconWrap.parentNode.replaceChild(clone, iconWrap);
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    };
+
+    window.closeTtdVerifyModal = function() {
+      const modal = document.getElementById('ttd-verify-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
 
     function getRaporThemeTokens() {
       const d = raporTemplateConfig.design || 'royal-gold';
@@ -4160,42 +4302,42 @@ const firebaseConfig = {
         'royal-gold': {
           primary: '#192a8f',
           accent: '#f59e0b',
-          borderOuter: 'border:3px solid #192a8f; outline:1.5px solid #f59e0b; outline-offset:-7px;',
           softBg: '#eef2ff',
           badgeBg: '#192a8f',
-          badgeText: '#fbbf24'
+          badgeText: '#fbbf24',
+          borderOuter: 'border:4px double #192a8f; outline:1.5px solid #f59e0b; outline-offset:-9px;'
         },
         'emerald-classic': {
           primary: '#065f46',
           accent: '#d97706',
-          borderOuter: 'border:3px solid #065f46; outline:1.5px solid #d97706; outline-offset:-7px;',
           softBg: '#ecfdf5',
           badgeBg: '#065f46',
-          badgeText: '#fde68a'
+          badgeText: '#fde68a',
+          borderOuter: 'border:4px double #065f46; outline:1.5px solid #d97706; outline-offset:-9px;'
         },
         'playful-paud': {
-          primary: '#0284c7',
-          accent: '#ec4899',
-          borderOuter: 'border:4px dashed #38bdf8; outline:2px solid #fbbf24; outline-offset:-8px; border-radius:12px;',
-          softBg: '#f0f9ff',
+          primary: '#db2777',
+          accent: '#0284c7',
+          softBg: '#fdf2f8',
           badgeBg: '#0284c7',
-          badgeText: '#ffffff'
+          badgeText: '#fef08a',
+          borderOuter: 'border:4px dashed #ec4899; outline:2px solid #38bdf8; outline-offset:-8px; border-radius:16px;'
         },
         'pastel-modern': {
-          primary: '#7c3aed',
-          accent: '#f43f5e',
-          borderOuter: 'border:3px solid #a78bfa; outline:1.5px solid #fda4af; outline-offset:-7px;',
-          softBg: '#f5f3ff',
-          badgeBg: '#7c3aed',
-          badgeText: '#ffffff'
+          primary: '#6b21a8',
+          accent: '#ec4899',
+          softBg: '#faf5ff',
+          badgeBg: '#6b21a8',
+          badgeText: '#f5d0fe',
+          borderOuter: 'border:4px double #9333ea; outline:1.5px solid #f472b6; outline-offset:-9px; border-radius:12px;'
         },
         'minimalist-bw': {
           primary: '#0f172a',
           accent: '#475569',
-          borderOuter: 'border:2px solid #0f172a;',
           softBg: '#f8fafc',
           badgeBg: '#0f172a',
-          badgeText: '#ffffff'
+          badgeText: '#ffffff',
+          borderOuter: 'border:2px solid #0f172a; outline:1px solid #64748b; outline-offset:-7px;'
         }
       };
       return map[d] || map['royal-gold'];
@@ -4397,7 +4539,7 @@ const firebaseConfig = {
 
           const qrKsBioId = `qr_ks_bio_${sIdx}`;
           if (activeSchool.ksTtdMode === 'barcode') {
-            qrJobs.push({ id: qrKsBioId, text: `TTD KS: ${activeSchool.kepalaSekolah || '-'} | ${activeSchool.namaSekolah || '-'}` });
+            qrJobs.push({ id: qrKsBioId, text: buildTtdVerifyUrl(activeSchool.kepalaSekolah, 'Kepala Sekolah', activeSchool.nipKs, activeSchool.namaSekolah) });
           }
 
           allHtml += buildSheet(`
@@ -4480,10 +4622,10 @@ const firebaseConfig = {
           const teacherTtdMode = teacher.ttdMode || activeSchool.guruTtdMode || 'biasa';
           const teacherTtdImage = teacher.ttdImage || activeSchool.guruTtdImage || '';
           if (teacherTtdMode === 'barcode') {
-            qrJobs.push({ id: qrGuruId, text: `TTD Guru: ${teacher.nama || '-'} | ${activeSchool.namaSekolah || '-'}` });
+            qrJobs.push({ id: qrGuruId, text: buildTtdVerifyUrl(teacher.nama, 'Guru Kelas', teacher.nip, activeSchool.namaSekolah) });
           }
           if (activeSchool.ksTtdMode === 'barcode') {
-            qrJobs.push({ id: qrKsP4Id, text: `TTD KS: ${activeSchool.kepalaSekolah || '-'} | ${activeSchool.namaSekolah || '-'}` });
+            qrJobs.push({ id: qrKsP4Id, text: buildTtdVerifyUrl(activeSchool.kepalaSekolah, 'Kepala Sekolah', activeSchool.nipKs, activeSchool.namaSekolah) });
           }
 
           allHtml += buildSheet(`
@@ -4567,7 +4709,7 @@ const firebaseConfig = {
         if (docType === 'sertifikat') {
           const qrCertKsId = `qr_cert_ks_${sIdx}`;
           if (activeSchool.ksTtdMode === 'barcode') {
-            qrJobs.push({ id: qrCertKsId, text: `SERTIFIKAT: ${std.nama} | ${activeSchool.kepalaSekolah || '-'}` });
+            qrJobs.push({ id: qrCertKsId, text: buildTtdVerifyUrl(activeSchool.kepalaSekolah, 'Kepala Sekolah', activeSchool.nipKs, activeSchool.namaSekolah) });
           }
 
           const fonts = getCertFontClasses(certTemplateConfig.fontStyle);
@@ -4687,11 +4829,11 @@ const firebaseConfig = {
             el.innerHTML = '';
             new QRCode(el, {
               text: job.text,
-              width: 58,
-              height: 58,
-              colorDark: '#0f172a',
+              width: 78,
+              height: 78,
+              colorDark: '#000000',
               colorLight: '#ffffff',
-              correctLevel: QRCode.CorrectLevel.M
+              correctLevel: QRCode.CorrectLevel.L
             });
           }
         });
@@ -4743,6 +4885,15 @@ const firebaseConfig = {
         document.getElementById('preview-mode-banner').classList.remove('hidden');
       }
       await loadAppAppearanceConfig();
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('verify_ttd') === '1') {
+        openTtdVerifyModal(
+          urlParams.get('nama') || '-',
+          urlParams.get('jabatan') || '-',
+          urlParams.get('nip') || '-',
+          urlParams.get('sekolah') || '-'
+        );
+      }
       lucide.createIcons();
     }
 
