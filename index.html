@@ -1476,14 +1476,24 @@ const firebaseConfig = {
                   <button type="button" onclick="refreshPrintPreview()" class="px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-bold flex items-center gap-1.5">
                     <i data-lucide="refresh-cw" class="w-4 h-4 text-royal-900 dark:text-gold-400"></i> Generate Ulang / Refresh
                   </button>
-                  <button type="button" onclick="window.print()" class="px-5 py-2.5 rounded-2xl bg-royal-900 hover:bg-royal-800 text-white text-xs font-bold shadow-md flex items-center gap-2">
-                    <i data-lucide="printer" class="w-4 h-4 text-gold-400"></i> Cetak / Simpan PDF
+                  <button type="button" onclick="printDocumentType('rapor')" class="px-5 py-2.5 rounded-2xl bg-royal-900 hover:bg-royal-800 text-white text-xs font-bold shadow-md flex items-center gap-2">
+                    <i data-lucide="printer" class="w-4 h-4 text-gold-400"></i> Cetak / PDF Rapor (4 Hal)
+                  </button>
+                  <button type="button" onclick="printDocumentType('sertifikat')" class="px-5 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-royal-950 text-xs font-extrabold shadow-md flex items-center gap-2">
+                    <i data-lucide="award" class="w-4 h-4"></i> Cetak / PDF Sertifikat
                   </button>
                 </div>
               </div>
 
               <!-- Pengaturan Mode Cetak & Ukuran Kertas -->
-              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-3 border-t border-slate-100 dark:border-slate-800">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 pt-3 border-t border-slate-100 dark:border-slate-800">
+                <div>
+                  <label class="block text-xs font-bold mb-1">Jenis Dokumen Pratinjau</label>
+                  <select id="print-doc-type-select" onchange="refreshPrintPreview()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-bold">
+                    <option value="rapor">Lembar Rapor Saja (4 Halaman)</option>
+                    <option value="sertifikat">Lembar Sertifikat Saja (1 Halaman)</option>
+                  </select>
+                </div>
                 <div>
                   <label class="block text-xs font-bold mb-1">Kelompok Guru Kelas</label>
                   <select id="print-teacher-filter" onchange="onChangePrintTeacherFilter()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-bold">
@@ -1576,7 +1586,13 @@ const firebaseConfig = {
                       <option value="emerald-islami">Hijau Zamrud & Emas Ornamen</option>
                       <option value="pastel-rainbow">Pelangi Kreatif Pastel Bintang</option>
                       <option value="modern-ribbon">Pita Kehormatan Nusantara</option>
+                      <option value="custom-upload">Upload Desain / Background Sendiri</option>
                     </select>
+                  </div>
+                  <div class="sm:col-span-2 lg:col-span-4 flex flex-wrap items-center gap-3 p-2.5 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-dashed border-amber-300 dark:border-amber-700">
+                    <div class="text-[11px] font-bold text-amber-900 dark:text-gold-400">Upload Background / Desain Sertifikat Kustom:</div>
+                    <input type="file" accept="image/*" onclick="this.value=''" onchange="handleCertBgUpload(event)" class="text-xs text-slate-500 file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-amber-500 file:text-royal-950 cursor-pointer" />
+                    <button type="button" id="btn-reset-cert-bg" onclick="resetCertCustomBg()" class="hidden px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-[11px] font-bold">Hapus Background Upload</button>
                   </div>
                   <div>
                     <label class="block text-[11px] font-bold mb-1">Jenis Huruf (Font) Sertifikat</label>
@@ -1854,6 +1870,7 @@ const firebaseConfig = {
     let certTemplateConfig = {
       design: 'classic-gold',
       fontStyle: 'royal-serif',
+      customBg: '',
       title: 'SERTIFIKAT PERKEMBANGAN SEMESTER',
       subtitle: 'Nomor: 421.1 / SERT-PAUD / 2025',
       opening: 'Diberikan dengan bangga dan apresiasi kepada:',
@@ -4080,6 +4097,44 @@ const firebaseConfig = {
       refreshPrintPreview(false);
     };
 
+    window.handleCertBgUpload = async function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const dataUrl = await compressImageFile(file, 1400, 0.85);
+      certTemplateConfig.customBg = dataUrl;
+      certTemplateConfig.design = 'custom-upload';
+      activeSchool.certTemplate = { ...certTemplateConfig };
+      const sel = document.getElementById('cert-cfg-design');
+      if (sel) sel.value = 'custom-upload';
+      const resetBtn = document.getElementById('btn-reset-cert-bg');
+      if (resetBtn) resetBtn.classList.remove('hidden');
+      refreshPrintPreview(false);
+      showSuccessPopup('Background desain sertifikat kustom berhasil dipasang.');
+    };
+
+    window.resetCertCustomBg = function() {
+      certTemplateConfig.customBg = '';
+      certTemplateConfig.design = 'classic-gold';
+      activeSchool.certTemplate = { ...certTemplateConfig };
+      const sel = document.getElementById('cert-cfg-design');
+      if (sel) sel.value = 'classic-gold';
+      const resetBtn = document.getElementById('btn-reset-cert-bg');
+      if (resetBtn) resetBtn.classList.add('hidden');
+      refreshPrintPreview(false);
+      showToast('Desain sertifikat dikembalikan ke template bawaan.');
+    };
+
+    window.printDocumentType = function(type) {
+      const docTypeEl = document.getElementById('print-doc-type-select');
+      if (docTypeEl) {
+        docTypeEl.value = type === 'sertifikat' ? 'sertifikat' : 'rapor';
+      }
+      refreshPrintPreview(false);
+      setTimeout(() => {
+        window.print();
+      }, 280);
+    };
+
     function renderSignatureBlockHtml(role, qrTargetId, teacherObj = null) {
       const isKs = role === 'ks';
       const mode = isKs
@@ -4114,6 +4169,7 @@ const firebaseConfig = {
     window.refreshPrintPreview = function(syncInputs = true) {
       const container = document.getElementById('print-preview-container');
       const mode = document.getElementById('print-mode-select').value;
+      const docType = document.getElementById('print-doc-type-select')?.value || 'rapor';
       document.getElementById('print-single-student-wrap').classList.toggle('hidden', mode === 'all');
 
       if (schoolStudentsCache.length === 0) {
@@ -4131,6 +4187,10 @@ const firebaseConfig = {
         document.getElementById('rapor-cfg-curriculum').value = raporTemplateConfig.curriculumBadge || '';
 
         document.getElementById('cert-cfg-design').value = certTemplateConfig.design || 'classic-gold';
+        const resetCertBgBtn = document.getElementById('btn-reset-cert-bg');
+        if (resetCertBgBtn) {
+          resetCertBgBtn.classList.toggle('hidden', !certTemplateConfig.customBg);
+        }
         document.getElementById('cert-cfg-font').value = certTemplateConfig.fontStyle || 'royal-serif';
         document.getElementById('cert-cfg-title').value = certTemplateConfig.title;
         document.getElementById('cert-cfg-subtitle').value = certTemplateConfig.subtitle;
@@ -4296,6 +4356,18 @@ const firebaseConfig = {
           badge: 'bg-amber-400 border-slate-900 text-slate-950 shadow-xs',
           ornament: '<div class="w-24 h-1 mx-auto bg-amber-400 rounded-full mt-2"></div>',
           sealHtml: `<div class="w-16 h-16 rounded-full bg-slate-900 border-2 border-amber-400 shadow-md flex flex-col items-center justify-center text-[8px] font-extrabold text-amber-400 leading-tight"><span>SERTIFIKAT</span><span>RESMI</span><span>★</span></div>`
+        },
+        'custom-upload': {
+          frame: 'relative rounded-xl bg-white overflow-hidden',
+          decorHtml: certTemplateConfig.customBg
+            ? `<img src="${certTemplateConfig.customBg}" alt="Background Sertifikat" class="absolute inset-0 w-full h-full object-fill pointer-events-none z-0" />`
+            : makeCornerFlourish('#d97706'),
+          schoolText: 'text-royal-900',
+          titleText: 'text-amber-700',
+          nameText: 'text-royal-950 decoration-amber-500',
+          badge: 'bg-white/90 border-amber-400 text-amber-950 shadow-xs',
+          ornament: '<div class="flex items-center justify-center gap-2 text-amber-500 text-xs mt-1.5"><span class="w-14 h-[1.5px] bg-amber-400"></span><span>✦ ♛ ✦</span><span class="w-14 h-[1.5px] bg-amber-400"></span></div>',
+          sealHtml: ''
         }
       };
       const activeCertStyle = certDesignStyles[certTemplateConfig.design || 'classic-gold'] || certDesignStyles['classic-gold'];
@@ -4356,7 +4428,7 @@ const firebaseConfig = {
           { label: 'D. Kegiatan Kokurikuler', status: ass.p5_status, narasi: ass.p5_narasi, usePhoto: ass.p5_usePhoto, photo: ass.p5_photo }
         ];
 
-        return `
+        const raporPagesHtml = `
           <!-- HALAMAN 1: SAMPUL (COVER) RAPOR -->
           <div class="report-sheet ${paperClass} ${raporFontClass}">
             ${watermarkHtml}
@@ -4391,7 +4463,7 @@ const firebaseConfig = {
             </div>
             <div class="sheet-footer">
               <span>${footerTextLeft}</span>
-              <span class="font-bold">Halaman 1 dari 5</span>
+              <span class="font-bold">Halaman 1 dari 4</span>
             </div>
           </div>
 
@@ -4442,7 +4514,7 @@ const firebaseConfig = {
             </div>
             <div class="sheet-footer">
               <span>${footerTextLeft}</span>
-              <span class="font-bold">Halaman 2 dari 5</span>
+              <span class="font-bold">Halaman 2 dari 4</span>
             </div>
           </div>
 
@@ -4482,7 +4554,7 @@ const firebaseConfig = {
             </div>
             <div class="sheet-footer">
               <span>${footerTextLeft}</span>
-              <span class="font-bold">Halaman 3 dari 5</span>
+              <span class="font-bold">Halaman 3 dari 4</span>
             </div>
           </div>
 
@@ -4562,20 +4634,22 @@ const firebaseConfig = {
             </div>
             <div class="sheet-footer">
               <span>${footerTextLeft}</span>
-              <span class="font-bold">Halaman 4 dari 5</span>
+              <span class="font-bold">Halaman 4 dari 4</span>
             </div>
           </div>
+        `;
 
-          <!-- HALAMAN 5: SERTIFIKAT PERKEMBANGAN SEMESTER (TANPA FOOTER & DAPAT DIEDIT LANGSUNG) -->
+        const certPageHtml = `
+          <!-- SERTIFIKAT PERKEMBANGAN SEMESTER (TERPISAH DARI RAPOR & DAPAT DIEDIT LANGSUNG) -->
           <div class="report-sheet ${paperClass} ${activeCertFont.body}">
-            <div class="sheet-content flex flex-col justify-between text-center p-8 ${activeCertStyle.frame}">
+            <div class="sheet-content flex flex-col justify-center gap-6 text-center px-8 py-7 ${activeCertStyle.frame}">
               ${activeCertStyle.decorHtml || ''}
-              <div class="space-y-2 mt-2 relative z-10">
+              <div class="space-y-2 relative z-10">
                 <div class="w-16 h-16 mx-auto rounded-2xl overflow-hidden flex items-center justify-center bg-white shadow-xs border border-slate-200">
                   ${activeSchool.logoBase64 ? `<img src="${activeSchool.logoBase64}" class="w-full h-full object-contain" />` : `<span class="font-extrabold text-[10px] text-royal-900">LOGO</span>`}
                 </div>
                 <div class="font-display font-extrabold text-sm uppercase tracking-wider ${activeCertStyle.schoolText}">${escapeHtml(activeSchool.namaSekolah)}</div>
-                <h1 contenteditable="true" class="text-2xl font-extrabold uppercase pt-2 outline-none ${activeCertFont.title} ${activeCertStyle.titleText}">
+                <h1 contenteditable="true" class="text-2xl font-extrabold uppercase pt-1.5 outline-none ${activeCertFont.title} ${activeCertStyle.titleText}">
                   ${escapeHtml(certTemplateConfig.title)}
                 </h1>
                 <div contenteditable="true" class="text-xs font-mono text-slate-600 outline-none">
@@ -4584,7 +4658,7 @@ const firebaseConfig = {
                 ${activeCertStyle.ornament}
               </div>
 
-              <div class="my-4 space-y-3 relative z-10">
+              <div class="space-y-2.5 relative z-10">
                 <p contenteditable="true" class="text-xs text-slate-700 outline-none">${escapeHtml(certTemplateConfig.opening)}</p>
                 <div contenteditable="true" class="font-bold underline decoration-2 underline-offset-8 py-1.5 outline-none ${activeCertFont.name} ${activeCertStyle.nameText}">
                   ${escapeHtml(std.nama)}
@@ -4592,17 +4666,17 @@ const firebaseConfig = {
                 <div class="text-xs font-semibold text-slate-600">
                   NIS/NISN: ${escapeHtml(std.nisn || '-')} • ${escapeHtml(stdTeacher.kelompok || activeSchool.kelompok || 'Kelompok B')} • Semester ${escapeHtml(activeSchool.semester || '1 (Ganjil)')} TA ${escapeHtml(activeSchool.tahunPelajaran || '2025/2026')}
                 </div>
-                <p contenteditable="true" class="max-w-lg mx-auto text-xs leading-relaxed text-slate-700 pt-2 outline-none">
+                <p contenteditable="true" class="max-w-lg mx-auto text-xs leading-relaxed text-slate-700 pt-1.5 outline-none">
                   ${escapeHtml(certTemplateConfig.body)}
                 </p>
-                <div class="pt-2">
+                <div class="pt-1.5">
                   <span contenteditable="true" class="inline-block px-6 py-2 rounded-full border text-xs font-extrabold tracking-wide outline-none ${activeCertStyle.badge}">
                     ★ ${escapeHtml(ass.predikatSertifikat || 'Bintang Ceria & Kreatif')} ★
                   </span>
                 </div>
               </div>
 
-              <div class="flex items-center justify-center mb-2 relative z-10">
+              <div class="flex items-center justify-center pt-1 relative z-10">
                 <div class="text-center text-xs w-72 mx-auto">
                   <div>${escapeHtml(activeSchool.tanggalRapor || '')}</div>
                   <div class="font-bold">Kepala ${escapeHtml(activeSchool.namaSekolah)}</div>
@@ -4614,6 +4688,8 @@ const firebaseConfig = {
             </div>
           </div>
         `;
+
+        return docType === 'sertifikat' ? certPageHtml : raporPagesHtml;
       }).join('');
 
       container.innerHTML = allSheetsHtml;
