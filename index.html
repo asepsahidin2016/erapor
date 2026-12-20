@@ -1532,6 +1532,9 @@
                   <button type="button" onclick="printDocumentType('sertifikat')" class="px-5 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-royal-950 text-xs font-extrabold shadow-md flex items-center gap-2">
                     <i data-lucide="award" class="w-4 h-4"></i> Cetak / PDF Sertifikat
                   </button>
+                  <button type="button" onclick="printDocumentType('label-sampul')" class="px-5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-md flex items-center gap-2">
+                    <i data-lucide="tag" class="w-4 h-4"></i> Cetak Label Sampul (8×4 cm)
+                  </button>
                 </div>
               </div>
 
@@ -1541,6 +1544,7 @@
                   <select id="print-doc-type-select" onchange="refreshPrintPreview()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-bold">
                     <option value="rapor">Lembar Rapor Saja (4 Halaman)</option>
                     <option value="sertifikat">Lembar Sertifikat Saja (1 Halaman)</option>
+                    <option value="label-sampul">Label Nama Sampul (8×4 cm)</option>
                   </select>
                 </div>
                 <div>
@@ -4408,6 +4412,48 @@ const firebaseConfig = {
         ? poolStudents
         : poolStudents.filter((s) => s.id === selectedId);
 
+      // Mode khusus: Label Nama Sampul Rapor (Lebar 8cm × Tinggi 4cm), otomatis disusun banyak per lembar
+      if (docType === 'label-sampul') {
+        const paperClassLabel = paper === 'f4' ? 'paper-f4' : 'paper-a4';
+        const labelsPerPage = paper === 'f4' ? 14 : 12; // 2 kolom × 7 baris (F4) atau 2 kolom × 6 baris (A4)
+        let labelPagesHtml = '';
+        for (let i = 0; i < targets.length; i += labelsPerPage) {
+          const chunk = targets.slice(i, i + labelsPerPage);
+          const cardsHtml = chunk.map((std) => {
+            const namaText = String(std.nama || '-').trim();
+            const len = namaText.length;
+            let nameFontPx = 20;
+            if (len > 36) nameFontPx = 10.5;
+            else if (len > 30) nameFontPx = 12;
+            else if (len > 25) nameFontPx = 13.5;
+            else if (len > 20) nameFontPx = 15.5;
+            else if (len > 15) nameFontPx = 17.5;
+
+            return `
+            <div style="width:8cm; height:4cm; box-sizing:border-box; border:2px solid #192a8f; outline:1px solid #f59e0b; outline-offset:-5px; border-radius:8px; background:linear-gradient(135deg,#ffffff 0%,#f8fafc 100%); display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:6px 8px; overflow:hidden; page-break-inside:avoid;">
+              <div style="font-size:${nameFontPx}px; font-weight:800; color:#192a8f; text-transform:uppercase; line-height:1.15; white-space:nowrap; max-width:100%;">
+                ${escapeHtml(namaText)}
+              </div>
+              <div style="width:68%; border-top:1px dashed #94a3b8; margin:8px 0;"></div>
+              <div style="font-size:13px; font-weight:700; color:#0f172a; letter-spacing:0.3px; white-space:nowrap;">
+                NIS / NISN: ${escapeHtml(std.nisn || '-')}
+              </div>
+            </div>
+          `;
+          }).join('');
+
+          labelPagesHtml += `
+            <div class="report-sheet ${paperClassLabel}" style="padding:10mm; display:block;">
+              <div style="display:grid; grid-template-columns:repeat(2, 8cm); gap:6mm; justify-content:center; align-content:start;">
+                ${cardsHtml}
+              </div>
+            </div>
+          `;
+        }
+        container.innerHTML = labelPagesHtml;
+        return;
+      }
+
       const paperClass = paper === 'f4' ? 'paper-f4' : 'paper-a4';
       const watermarkSrc = activeSchool.watermarkBase64 || activeSchool.logoBase64 || '';
       const watermarkHtml = watermarkSrc ? `<div class="watermark-overlay"><img src="${watermarkSrc}" alt="Watermark" /></div>` : '';
@@ -4481,10 +4527,12 @@ const firebaseConfig = {
           <div class="report-sheet ${paperClass}" style="${raporFontCss} ${customStyle}">
             ${watermarkHtml}
             <div class="sheet-content">${innerHtml}</div>
-            <div class="sheet-footer">
-              <div>${escapeHtml((std.nama || '').toUpperCase())} • NIS/NISN: ${escapeHtml(std.nisn || '-')} • ${escapeHtml((activeSchool.namaSekolah || '').toUpperCase())}</div>
-              <div style="font-weight:700;">${pageNumLabel}</div>
-            </div>
+            ${docType === 'rapor' ? `
+              <div class="sheet-footer">
+                <span>${escapeHtml((std.nama || '').toUpperCase())} • NIS/NISN: ${escapeHtml(std.nisn || '-')} • ${escapeHtml((activeSchool.namaSekolah || 'SATUAN PAUD/TK').toUpperCase())}</span>
+                <span style="font-weight:700;">${escapeHtml(pageNumLabel)}</span>
+              </div>
+            ` : ''}
           </div>
         `;
 
@@ -4800,14 +4848,8 @@ const firebaseConfig = {
                 </p>
               </div>
 
-              <div style="display:flex; justify-content:space-between; align-items:flex-end; padding:10px 24px; font-size:11.5px; background:rgba(255,255,255,${dKey === 'custom-upload' && certTemplateConfig.customBg ? '0.72' : '0'}); border-radius:14px;">
-                <div style="text-align:center; width:200px;">
-                  <div style="font-weight:700;">Guru Kelas,</div>
-                  <div style="height:64px;"></div>
-                  <div style="font-weight:800; text-decoration:underline;">${escapeHtml(teacher.nama || '.......................')}</div>
-                  <div style="font-size:10px;">NIP/NUPTK. ${escapeHtml(teacher.nip || '-')}</div>
-                </div>
-                <div style="text-align:center; width:210px;">
+              <div style="display:flex; justify-content:center; align-items:center; padding:10px 24px; font-size:11.5px; background:rgba(255,255,255,${dKey === 'custom-upload' && certTemplateConfig.customBg ? '0.72' : '0'}); border-radius:14px;">
+                <div style="text-align:center; width:260px; margin:0 auto;">
                   <div>${escapeHtml(activeSchool.tanggalRapor || 'Tempat, Tanggal Rapor')}</div>
                   <div style="font-weight:700;">Kepala Sekolah,</div>
                   ${getSignatureHtml(activeSchool.ksTtdMode, 'Kepala Sekolah', activeSchool.kepalaSekolah, activeSchool.nipKs, activeSchool.ksTtdImage, qrCertKsId)}
